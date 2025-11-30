@@ -42,6 +42,7 @@ export interface GameState {
   createdAt: number;
   mode: 'classic';
   state: 'idle' | 'active' | 'complete';
+  payout: number;
   hostSocketId?: string;
   players: Map<string, Player>;
   rounds: Round[];
@@ -52,6 +53,7 @@ export interface PublicGameState {
   code: string;
   mode: 'classic';
   state: 'idle' | 'active' | 'complete';
+  payout: number;
   players: Array<Pick<Player, 'id' | 'name' | 'status'>>;
   round: Round | null;
 }

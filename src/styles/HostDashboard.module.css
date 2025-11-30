@@ -409,6 +409,64 @@
   color: rgba(243, 248, 255, 0.7);
 }
 
+.payoutControl {
+  margin-top: 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  color: rgba(243, 248, 255, 0.8);
+}
+
+.payoutInputs {
+  display: flex;
+  gap: 8px;
+}
+
+.payoutInputs input {
+  flex: 1;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid rgba(78, 201, 255, 0.4);
+  background: rgba(11, 30, 45, 0.3);
+  color: #f3f8ff;
+}
+
+.payoutInputs button {
+  padding: 8px 16px;
+  border-radius: 8px;
+  border: none;
+  background: linear-gradient(135deg, #39FF14, #4EC9FF);
+  color: #0a0a0a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.payoutInputs button:disabled,
+.payoutInputs input:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.payoutMeta {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  font-size: 12px;
+  margin-top: 6px;
+  color: rgba(243, 248, 255, 0.7);
+}
+
+.payoutMetaLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+}
+
+.payoutMetaValue {
+  font-size: 14px;
+  color: #39FF14;
+  font-weight: 600;
+}
+
 .joinWidget {
   background: rgba(11, 30, 45, 0.45);
   border: 2px solid rgba(78, 201, 255, 0.3);
@@ -481,6 +539,131 @@
   color: #0a0a0a;
   cursor: pointer;
   font-weight: 600;
+}
+
+.inviteWidget {
+  background: rgba(11, 30, 45, 0.45);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 20px;
+  margin-top: 16px;
+}
+
+.inviteWidgetHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+}
+
+.inviteWidgetLabel {
+  color: #4EC9FF;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  font-size: 13px;
+}
+
+.inviteWidgetSub {
+  font-size: 12px;
+  color: rgba(243, 248, 255, 0.6);
+  margin-top: 4px;
+}
+
+.inviteClearButton {
+  background: transparent;
+  border: 1px solid rgba(78, 201, 255, 0.4);
+  color: rgba(243, 248, 255, 0.9);
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.inviteForm {
+  display: flex;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.inviteForm input {
+  flex: 1;
+  padding: 10px 12px;
+  border-radius: 10px;
+  border: 1px solid rgba(78, 201, 255, 0.4);
+  background: rgba(11, 30, 45, 0.3);
+  color: #f3f8ff;
+}
+
+.inviteForm button {
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: none;
+  background: linear-gradient(135deg, #39FF14, #4EC9FF);
+  color: #0a0a0a;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.inviteForm button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.inviteDetails {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.inviteInfo {
+  flex: 1;
+  min-width: 200px;
+}
+
+.inviteName {
+  font-size: 16px;
+  color: #f3f8ff;
+  margin-bottom: 6px;
+}
+
+.inviteLink {
+  font-size: 13px;
+  word-break: break-all;
+  color: rgba(243, 248, 255, 0.8);
+  background: rgba(10, 10, 10, 0.4);
+  padding: 8px;
+  border-radius: 10px;
+  border: 1px dashed rgba(78, 201, 255, 0.3);
+}
+
+.inviteActions {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.inviteActions button {
+  background: rgba(57, 255, 20, 0.15);
+  border: 1px solid rgba(57, 255, 20, 0.4);
+  color: #39FF14;
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+}
+
+.inviteQr {
+  background: rgba(10, 10, 10, 0.4);
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(57, 255, 20, 0.3);
+}
+
+.invitePlaceholder {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: rgba(243, 248, 255, 0.7);
 }
 
 .qrModal {

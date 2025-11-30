@@ -16,6 +16,50 @@
   position: relative;
 }
 
+.playerNameLabel {
+  color: rgba(243, 248, 255, 0.8);
+  font-size: 14px;
+  margin-top: 4px;
+}
+
+.payout {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(57, 255, 20, 0.2);
+  border: 1px solid rgba(57, 255, 20, 0.4);
+  border-radius: 999px;
+  padding: 8px 16px;
+  color: #39FF14;
+  font-weight: 600;
+}
+
+.notificationOverlay {
+  position: fixed;
+  inset: 0;
+  background: rgba(5, 8, 20, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+  animation: fadeIn 0.3s ease;
+}
+
+.notificationCard {
+  background: rgba(11, 30, 45, 0.9);
+  border: 1px solid rgba(78, 201, 255, 0.4);
+  border-radius: 16px;
+  padding: 24px 32px;
+  color: #f3f8ff;
+  text-align: center;
+  font-size: 18px;
+}
+
+@keyframes fadeIn {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+
 .backButton {
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid rgba(255, 255, 255, 0.1);

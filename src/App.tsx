@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { Routes, Route, useNavigate, Navigate, Link, useLocation } from 'react-router-dom';
 import JoinScreen from './components/player/JoinScreen';
 import PlayerGameScreen from './components/player/PlayerGameScreen';
 import RoundSummaryScreen from './components/player/RoundSummaryScreen';
@@ -11,10 +12,18 @@ import { SocketProvider } from './context/SocketContext';
 import { Toaster } from './components/ui/sonner';
 
 type View = 'select' | 'player-join' | 'player-game' | 'player-summary' | 'admin-signin' | 'host' | 'tv';
+type PlayerStage = 'join' | 'game' | 'summary';
 
 export default function App() {
   const { user, status, error } = useAnonymousAuth();
-  const [view, setView] = useState<View>('select');
+  const navigate = useNavigate();
+  const location = useLocation();
+  const goHome = () => {
+    setHomeView('select');
+    navigate('/');
+  };
+  const [homeView, setHomeView] = useState<View>('select');
+  const [playerStage, setPlayerStage] = useState<PlayerStage>('join');
   const [playerName, setPlayerName] = useState('');
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [gameCode, setGameCode] = useState('');
@@ -22,37 +31,90 @@ export default function App() {
 
   useEffect(() => {
     if (user) {
-      console.log('[App] Authenticated user ready', { uid: user.uid, view });
+      console.log('[App] Authenticated user ready', { uid: user.uid, view: homeView });
     }
-  }, [user, view]);
+  }, [user, homeView]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    const joinParam = params.get('join');
+    if (!joinParam) {
+      return;
+    }
+
+    setPlayerStage('join');
+    setHomeView('player-join');
+    if (!location.pathname.startsWith('/player')) {
+      navigate(`/player${location.search}`);
+    }
+  }, [location, navigate]);
 
   const handleJoinGame = (name: string, code: string, id: string) => {
     setPlayerName(name);
     setGameCode(code);
     setPlayerId(id);
-    setView('player-game');
+    setPlayerStage('game');
+    setHomeView('player-game');
     console.log('[App] Player attempting to join game', { uid: user?.uid, name, code });
   };
 
   const handleRoundEnd = () => {
-    setView('player-summary');
+    setPlayerStage('summary');
+    setHomeView('player-summary');
   };
 
   const handleNextRound = () => {
-    setView('player-game');
+    setPlayerStage('game');
+    setHomeView('player-game');
   };
 
   const handleAdminSignIn = () => {
     setIsAdminAuthenticated(true);
-    setView('host');
+    setHomeView('host');
     console.log('[App] Admin sign-in success, switching to host view', { uid: user?.uid });
   };
 
   const handleBackToSelect = () => {
-    setView('select');
+    setPlayerStage('join');
     setPlayerId(null);
+    goHome();
     console.log('[App] Returning to view selector', { uid: user?.uid });
   };
+
+  const renderPlayerExperience = (onBack: () => void) => {
+    if (playerStage === 'join') {
+      return <JoinScreen onJoin={handleJoinGame} onBack={onBack} />;
+    }
+
+    if (playerStage === 'summary') {
+      return (
+        <RoundSummaryScreen
+          playerName={playerName}
+          onNextRound={handleNextRound}
+          onBack={onBack}
+        />
+      );
+    }
+
+    return (
+      <PlayerGameScreen
+        playerName={playerName}
+        gameCode={gameCode}
+        playerId={playerId}
+        onRoundEnd={handleRoundEnd}
+        onBack={onBack}
+      />
+    );
+  };
+
+  const renderHostExperience = (onBack: () => void) => {
+    if (!isAdminAuthenticated) {
+      return <AdminSignIn onSignIn={handleAdminSignIn} onBack={onBack} />;
+    }
+    return <HostDashboard onBack={onBack} />;
+  };
+
+  const renderTVExperience = (onBack: () => void) => <TVDisplay onBack={onBack} />;
 
   if (status === 'loading' || !user) {
     return (
@@ -79,10 +141,82 @@ export default function App() {
     );
   }
 
+  const PlayerRouteElement = () => {
+    return renderPlayerExperience(() => {
+      setPlayerStage('join');
+      goHome();
+    });
+  };
+
+  const HostRouteElement = () => {
+    return renderHostExperience(goHome);
+  };
+
+  const TVRouteElement = () => {
+    return renderTVExperience(goHome);
+  };
+
   return (
     <SocketProvider userId={user.uid}>
-      <>
-      <div className={styles.app}>
+      <Routes>
+        <Route
+          path="/"
+          element={
+            <HomeView
+              view={homeView}
+              onSelectPlayer={() => {
+                setPlayerStage('join');
+                setHomeView('player-join');
+                navigate('/player');
+              }}
+              onSelectHost={() => {
+                setHomeView('admin-signin');
+                navigate('/host');
+              }}
+              onSelectTV={() => {
+                setHomeView('tv');
+                navigate('/tv');
+              }}
+              renderPlayer={() => renderPlayerExperience(handleBackToSelect)}
+              renderHost={() => renderHostExperience(handleBackToSelect)}
+              renderTV={() => renderTVExperience(handleBackToSelect)}
+              renderAdmin={() => <AdminSignIn onSignIn={handleAdminSignIn} onBack={handleBackToSelect} />}
+            />
+          }
+        />
+        <Route path="/player" element={<PlayerRouteElement />} />
+        <Route path="/host" element={<HostRouteElement />} />
+        <Route path="/tv" element={<TVRouteElement />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
+      </Routes>
+      <Toaster richColors theme="dark" />
+    </SocketProvider>
+  );
+}
+
+interface HomeViewProps {
+  view: View;
+  onSelectPlayer: () => void;
+  onSelectHost: () => void;
+  onSelectTV: () => void;
+  renderPlayer: () => JSX.Element;
+  renderHost: () => JSX.Element;
+  renderTV: () => JSX.Element;
+  renderAdmin: () => JSX.Element;
+}
+
+function HomeView({
+  view,
+  onSelectPlayer,
+  onSelectHost,
+  onSelectTV,
+  renderPlayer,
+  renderHost,
+  renderTV,
+  renderAdmin
+}: HomeViewProps) {
+  return (
+    <div className={styles.app}>
       {view === 'select' && (
         <div className={styles.viewSelector}>
           <div className={styles.selectorHeader}>
@@ -90,58 +224,37 @@ export default function App() {
             <p className={styles.subtitle}>Select View</p>
           </div>
           <div className={styles.buttonGrid}>
-            <button onClick={() => setView('player-join')} className={styles.selectButton}>
+            <button onClick={onSelectPlayer} className={styles.selectButton}>
               <span className={styles.icon}>📱</span>
               Player Mobile
             </button>
-            <button onClick={() => setView('admin-signin')} className={styles.selectButton}>
+            <button onClick={onSelectHost} className={styles.selectButton}>
               <span className={styles.icon}>🖥️</span>
               Host Dashboard
             </button>
-            <button onClick={() => setView('tv')} className={styles.selectButton}>
+            <button onClick={onSelectTV} className={styles.selectButton}>
               <span className={styles.icon}>📺</span>
               TV Display
             </button>
           </div>
+          <div className={styles.routeLinks}>
+            <p>Prefer direct links?</p>
+            <div>
+              <Link to="/player">/player</Link>
+              <Link to="/host">/host</Link>
+              <Link to="/tv">/tv</Link>
+            </div>
+          </div>
         </div>
       )}
 
-      {view === 'player-join' && (
-        <JoinScreen onJoin={handleJoinGame} onBack={handleBackToSelect} />
-      )}
+      {['player-join', 'player-game', 'player-summary'].includes(view) && renderPlayer()}
 
-      {view === 'player-game' && (
-        <PlayerGameScreen 
-          playerName={playerName}
-          gameCode={gameCode}
-          playerId={playerId}
-          onRoundEnd={handleRoundEnd}
-          onBack={handleBackToSelect}
-        />
-      )}
+      {view === 'admin-signin' && renderAdmin()}
 
-      {view === 'player-summary' && (
-        <RoundSummaryScreen 
-          playerName={playerName}
-          onNextRound={handleNextRound}
-          onBack={handleBackToSelect}
-        />
-      )}
+      {view === 'host' && renderHost()}
 
-      {view === 'admin-signin' && (
-        <AdminSignIn onSignIn={handleAdminSignIn} onBack={handleBackToSelect} />
-      )}
-
-      {view === 'host' && (
-        <HostDashboard onBack={handleBackToSelect} />
-      )}
-
-      {view === 'tv' && (
-        <TVDisplay onBack={handleBackToSelect} />
-      )}
-      </div>
-      <Toaster richColors theme="dark" />
-      </>
-    </SocketProvider>
+      {view === 'tv' && renderTV()}
+    </div>
   );
 }

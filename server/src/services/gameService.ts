@@ -43,6 +43,7 @@ export class GameService {
       createdAt: Date.now(),
       mode: 'classic',
       state: 'idle',
+      payout: 0,
       hostSocketId,
       players: new Map(),
       rounds: []
@@ -171,6 +172,7 @@ export class GameService {
       code: game.code,
       mode: game.mode,
       state: game.state,
+      payout: game.payout,
       players: Array.from(game.players.values()).map((player) => ({
         id: player.id,
         name: player.name,
@@ -272,6 +274,7 @@ export class GameService {
         mode: game.mode,
         hostSocketId: game.hostSocketId ?? null,
         state: game.state,
+        payout: game.payout,
         activeRoundId: game.activeRoundId ?? null,
         updatedAt: Date.now()
       },
@@ -362,6 +365,7 @@ export class GameService {
       createdAt: data.createdAt,
       mode: data.mode ?? 'classic',
       state: data.state ?? 'idle',
+      payout: data.payout ?? 0,
       hostSocketId: data.hostSocketId ?? undefined,
       players,
       rounds,
@@ -371,6 +375,15 @@ export class GameService {
     this.games.clear();
     this.games.set(restored.code, restored);
     return restored;
+  }
+  setPayout(code: string, amount: number): GameState {
+    const game = this.requireGame(code);
+    if (game.state === 'active') {
+      throw new Error('Cannot update payout once round has started');
+    }
+    game.payout = amount;
+    this.persist(this.saveGameSnapshot(game));
+    return game;
   }
 }
 

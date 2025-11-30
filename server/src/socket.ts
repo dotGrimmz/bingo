@@ -86,7 +86,26 @@ export function registerSocketHandlers(io: Server) {
         const winner = gameService.submitBingo(gameCode, claim);
         io.to(gameCode).emit('bingo:update', { winner, valid: Boolean(winner) });
         io.to(gameCode).emit('game:update', gameService.getPublicState(gameCode));
+        if (winner) {
+          try {
+            const round = gameService.finishRound(gameCode);
+            io.to(gameCode).emit('round:ended', round);
+            io.to(gameCode).emit('game:update', gameService.getPublicState(gameCode));
+          } catch (finishError) {
+            console.error('[socket] Failed to finish round after bingo', finishError);
+          }
+        }
         callback?.({ ok: Boolean(winner) });
+      } catch (error) {
+        callback?.({ ok: false, message: (error as Error).message });
+      }
+    });
+
+    socket.on('game:set-payout', ({ gameCode, payout }: { gameCode: string; payout: number }, callback) => {
+      try {
+        const game = gameService.setPayout(gameCode, payout);
+        io.to(gameCode).emit('game:update', gameService.getPublicState(gameCode));
+        callback?.({ ok: true, payout: game.payout });
       } catch (error) {
         callback?.({ ok: false, message: (error as Error).message });
       }

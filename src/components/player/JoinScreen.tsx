@@ -45,6 +45,18 @@ export default function JoinScreen({ onJoin, onBack }: JoinScreenProps) {
     }
   }, []);
 
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const codeParam = params.get('join')?.toUpperCase() ?? '';
+    const nameParam = params.get('player') ?? '';
+    if (codeParam) {
+      setGameCode(codeParam);
+    }
+    if (nameParam) {
+      setDisplayName(nameParam.slice(0, 20));
+    }
+  }, []);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!displayName.trim() || !gameCode.trim()) return;

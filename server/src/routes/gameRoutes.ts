@@ -64,6 +64,20 @@ gameRouter.post('/games/:code/bingo', (req, res) => {
   }
 });
 
+gameRouter.post('/games/:code/payout', (req, res) => {
+  try {
+    const { code } = req.params;
+    const { amount } = req.body ?? {};
+    if (typeof amount !== 'number' || amount < 0) {
+      return res.status(StatusCodes.BAD_REQUEST).json({ message: 'amount must be a positive number' });
+    }
+    const game = gameService.setPayout(code, amount);
+    res.status(StatusCodes.OK).json({ payout: game.payout });
+  } catch (error) {
+    res.status(StatusCodes.BAD_REQUEST).json({ message: (error as Error).message });
+  }
+});
+
 gameRouter.post('/games/:code/end', (req, res) => {
   try {
     const { code } = req.params;

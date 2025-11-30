@@ -48,6 +48,8 @@ export interface WinnerSummary {
 export interface GameStateResponse {
   code: string;
   mode: "classic";
+  state: "idle" | "active" | "complete";
+  payout: number;
   players: PublicPlayer[];
   round: {
     id: string;
@@ -86,4 +88,8 @@ export function callNextNumber(code: string) {
 
 export function finishRound(code: string) {
   return postJson(`${API_BASE_URL}/games/${code}/end`);
+}
+
+export function updateGamePayout(code: string, amount: number) {
+  return postJson<{ payout: number }>(`${API_BASE_URL}/games/${code}/payout`, { amount });
 }

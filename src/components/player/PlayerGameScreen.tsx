@@ -4,7 +4,7 @@ import BingoCard from '../shared/BingoCard';
 import CallBall from '../shared/CallBall';
 import Confetti from '../shared/Confetti';
 import styles from '../../styles/PlayerGameScreen.module.css';
-import { ChevronUp, ChevronDown, ArrowLeft } from 'lucide-react';
+import { ChevronUp, ChevronDown, ArrowLeft, Gem } from 'lucide-react';
 import { useSocket } from '../../context/SocketContext';
 import { getGameState } from '../../lib/apiClient';
 import type { BingoCallResponse, GameStateResponse } from '../../lib/apiClient';
@@ -58,6 +58,9 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
   const [showBingo, setShowBingo] = useState(false);
   const [placement, setPlacement] = useState<1 | 2 | 3 | null>(null);
   const [hasWon, setHasWon] = useState(false);
+  const [calledNumbers, setCalledNumbers] = useState<Set<number>>(new Set());
+  const [notification, setNotification] = useState<string | null>(null);
+  const [payoutAmount, setPayoutAmount] = useState(0);
   const socket = useSocket();
 
   const historyPanelRef = useRef<HTMLDivElement>(null);
@@ -81,6 +84,8 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
   }, [historyExpanded]);
 
   const handleTileClick = (row: number, col: number) => {
+    const value = bingoNumbers[row][col];
+    if (value !== 'FREE' && !calledNumbers.has(value as number)) return;
     if (row === 2 && col === 2) return; // Free space
     const newMarked = markedTiles.map(r => [...r]);
     newMarked[row][col] = !newMarked[row][col];
@@ -91,13 +96,7 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
     if (!gameCode) return;
     getGameState(gameCode)
       .then((state) => {
-        if (state.round?.calls?.length) {
-          setCallHistory(state.round.calls);
-          setCurrentCall(state.round.calls[0]);
-        } else {
-          setCallHistory([]);
-          setCurrentCall(null);
-        }
+        hydrateFromState(state);
       })
       .catch(() => {
         setCallHistory([]);
@@ -108,18 +107,17 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
   useEffect(() => {
     const handleGameUpdate = (state: GameStateResponse) => {
       if (state.code !== gameCode) return;
-      if (state.round?.calls?.length) {
-        setCallHistory(state.round.calls);
-        setCurrentCall(state.round.calls[0]);
-      } else {
-        setCallHistory([]);
-        setCurrentCall(null);
-      }
+      hydrateFromState(state);
     };
 
     const handleCall = (call: BingoCallResponse) => {
       setCurrentCall(call);
-      setCallHistory((prev) => [call, ...prev]);
+      setCallHistory((prev) => {
+        const next = [call, ...prev];
+        setCalledNumbers(new Set(next.map((c) => c.number)));
+        return next;
+      });
+      setNotification(`Called ${call.letter}${call.number}`);
     };
 
     const handleRoundStarted = () => {
@@ -127,19 +125,27 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
       setCurrentCall(null);
       setHasWon(false);
       setShowBingo(false);
+       setCalledNumbers(new Set());
+       setNotification('Round starting!');
     };
 
     const handleRoundEnded = () => {
       setShowBingo(false);
       setHasWon(false);
       onRoundEnd();
+      setNotification('Round ended. Await next round.');
     };
 
     const handleBingoUpdate = (payload: { winner?: { playerId: string; placement: 1 | 2 | 3 }; valid: boolean }) => {
       if (payload.winner && payload.winner.playerId === playerId) {
-        setPlacement(payload.winner.placement);
-        setShowBingo(true);
-        setHasWon(true);
+        if (!hasWon) {
+          setPlacement(payload.winner.placement);
+          setShowBingo(true);
+          setHasWon(true);
+          setNotification('BINGO! You won this round.');
+        }
+      } else if (payload.winner) {
+        setNotification('Another player called BINGO!');
       }
     };
 
@@ -156,7 +162,7 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
       socket.off('round:ended', handleRoundEnded);
       socket.off('bingo:update', handleBingoUpdate);
     };
-  }, [socket, gameCode, playerId, onRoundEnd]);
+  }, [socket, gameCode, playerId, onRoundEnd, hasWon]);
 
   const handleBingo = () => {
     if (hasWon || !playerId) {
@@ -175,9 +181,41 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
     });
   };
 
+  const hydrateFromState = (state: GameStateResponse) => {
+    setPayoutAmount(state.payout ?? 0);
+    if (state.round?.calls?.length) {
+      setCallHistory(state.round.calls);
+      setCurrentCall(state.round.calls[0]);
+      setCalledNumbers(new Set(state.round.calls.map((call) => call.number)));
+    } else {
+      setCallHistory([]);
+      setCurrentCall(null);
+      setCalledNumbers(new Set());
+    }
+
+    if (!state.round) {
+      setNotification('Waiting for host to start the round.');
+    } else if (state.round.status === 'active') {
+      setNotification('Round in progress...');
+    }
+  };
+
+  useEffect(() => {
+    if (!notification) return;
+    const timeout = setTimeout(() => setNotification(null), 4000);
+    return () => clearTimeout(timeout);
+  }, [notification]);
+
   return (
     <div className={styles.gameScreen}>
       {showBingo && <Confetti placement={placement!} />}
+      {notification && (
+        <div className={styles.notificationOverlay}>
+          <div className={styles.notificationCard}>
+            <p>{notification}</p>
+          </div>
+        </div>
+      )}
 
       <div className={styles.header}>
         <button onClick={onBack} className={styles.backButton}>
@@ -186,6 +224,11 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
         <div className={styles.gameInfo}>
           <h1 className={styles.gameTitle}>AFTA Bingo</h1>
           <p className={styles.gameCode}>Game: {gameCode}</p>
+          <p className={styles.playerNameLabel}>Player: {playerName}</p>
+        </div>
+        <div className={styles.payout}>
+          <Gem size={20} />
+          <span>{payoutAmount} Diamonds</span>
         </div>
       </div>
 

@@ -14,6 +14,19 @@ interface HostDashboardProps {
   onBack: () => void;
 }
 
+interface PlayerInvite {
+  name: string;
+  link: string;
+}
+
+const currencyFormatter = new Intl.NumberFormat('en-US', {
+  style: 'currency',
+  currency: 'USD',
+  maximumFractionDigits: 0
+});
+
+const formatCurrency = (value: number) => currencyFormatter.format(Number.isFinite(value) ? value : 0);
+
 export default function HostDashboard({ onBack }: HostDashboardProps) {
   const socket = useSocket();
   const [gameCode, setGameCode] = useState<string | null>(null);
@@ -27,41 +40,40 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   const [isCallingNumber, setIsCallingNumber] = useState(false);
   const [showQR, setShowQR] = useState(false);
   const [autoDrawEnabled, setAutoDrawEnabled] = useState(false);
+  const [payout, setPayout] = useState(0);
+  const [payoutInput, setPayoutInput] = useState('');
+  const [savedPayout, setSavedPayout] = useState(0);
+  const lastPayoutRef = useRef<number | null>(null);
+  const pendingPayoutRef = useRef<number | null>(null);
+  const [inviteName, setInviteName] = useState('');
+  const [issuedInvite, setIssuedInvite] = useState<PlayerInvite | null>(null);
   const playersRef = useRef<Array<{ id: string; name: string; connected: boolean }>>([]);
 
   const callBallRef = useRef<HTMLDivElement>(null);
   const qrModalRef = useRef<HTMLDivElement>(null);
 
   // Generate join URL for QR code
-  const joinUrl = gameCode ? `${window.location.origin}?join=${gameCode}` : '';
-
-  useEffect(() => {
-    getGameState('ACTIVE')
-      .then((state) => {
-        if (!state?.code) return;
-        setGameCode(state.code);
-        const normalizedPlayers = state.players.map((player) => ({
-          id: player.id,
-          name: player.name,
-          connected: player.status === 'connected'
-        }));
-        setPlayers(normalizedPlayers);
-        playersRef.current = normalizedPlayers;
-        if (state.round?.calls?.length) {
-          setCallHistory(state.round.calls);
-          setCurrentCall(state.round.calls[0]);
-        }
-        setRoundStatus(state.state ?? 'idle');
-        socket.emit('host:register', { gameCode: state.code });
-      })
-      .catch(() => {
-        setGameCode(null);
-      });
-  }, [socket]);
+  const joinUrl = gameCode ? `${window.location.origin}/player?join=${gameCode}` : '';
 
   useEffect(() => {
     playersRef.current = players;
   }, [players]);
+
+  useEffect(() => {
+    if (!gameCode) {
+      setInviteName('');
+      setIssuedInvite(null);
+      return;
+    }
+    setIssuedInvite((prev) =>
+      prev
+        ? {
+            ...prev,
+            link: `${window.location.origin}/player?join=${gameCode}&player=${encodeURIComponent(prev.name)}`
+          }
+        : null
+    );
+  }, [gameCode]);
 
   useEffect(() => {
     if (showQR && qrModalRef.current) {
@@ -95,6 +107,11 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
       })
       .catch(() => {
         setGameCode(null);
+        setPayout(0);
+        setPayoutInput('');
+        setSavedPayout(0);
+        lastPayoutRef.current = 0;
+        pendingPayoutRef.current = null;
       });
   }, [socket]);
 
@@ -107,6 +124,11 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
         setCallHistory([]);
         setCurrentCall(null);
         setWinners([]);
+        setPayout(0);
+        setPayoutInput('');
+        setSavedPayout(0);
+        lastPayoutRef.current = 0;
+        pendingPayoutRef.current = null;
       });
   }, [socket, gameCode]);
 
@@ -134,6 +156,7 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
 
     const handleRoundEnded = () => {
       setRoundStatus('complete');
+      setAutoDrawEnabled(false);
     };
 
     const handleBingoUpdate = (payload: { winner?: { playerId: string; placement: 1 | 2 | 3 }; valid: boolean }) => {
@@ -164,6 +187,25 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
 
   const hydrateFromState = (state: GameStateResponse) => {
     setGameCode(state.code);
+    const nextPayout = state.payout ?? 0;
+    const previousPayout = lastPayoutRef.current;
+    const hasUpdated = previousPayout !== null && previousPayout !== nextPayout;
+    const isLocalUpdate = pendingPayoutRef.current !== null && pendingPayoutRef.current === nextPayout;
+
+    if (hasUpdated && !isLocalUpdate) {
+      toast.info('Payout updated', {
+        description: formatCurrency(nextPayout)
+      });
+    }
+
+    if (isLocalUpdate) {
+      pendingPayoutRef.current = null;
+    }
+
+    lastPayoutRef.current = nextPayout;
+    setSavedPayout(nextPayout);
+    setPayout(nextPayout);
+    setPayoutInput(String(nextPayout));
     const normalizedPlayers = state.players.map((player) => ({
       id: player.id,
       name: player.name,
@@ -210,6 +252,11 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
       setCallHistory([]);
       setWinners([]);
       setPlayers([]);
+      setPayout(0);
+      setPayoutInput('0');
+      setSavedPayout(0);
+      lastPayoutRef.current = 0;
+      pendingPayoutRef.current = null;
       console.log('[Host] Game created', { code });
       toast.success('Game created', { description: `Share code ${code} with players.` });
     } catch (error) {
@@ -247,6 +294,29 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
     console.log('[Host] Classic round end requested');
   };
 
+  const handlePayoutSave = () => {
+    if (!gameCode) return;
+    if (Number.isNaN(payout) || payout < 0) {
+      toast.error('Enter a valid payout amount');
+      return;
+    }
+    pendingPayoutRef.current = payout;
+    socket.emit(
+      'game:set-payout',
+      { gameCode, payout },
+      (response: { ok: boolean; message?: string }) => {
+        if (!response?.ok) {
+          pendingPayoutRef.current = null;
+          toast.error(response?.message ?? 'Unable to update payout');
+        } else {
+          toast.success('Payout saved', {
+            description: formatCurrency(payout)
+          });
+        }
+      }
+    );
+  };
+
   const copyGameCode = () => {
     if (!gameCode) return;
     navigator.clipboard.writeText(gameCode);
@@ -259,6 +329,40 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
     toast.success('Join link copied');
   };
 
+  const handleIssueInvite = () => {
+    if (!gameCode) {
+      toast.error('Create a game before issuing invites');
+      return;
+    }
+    const normalizedName = inviteName.trim();
+    if (!normalizedName) {
+      toast.error('Enter a player name');
+      return;
+    }
+    const link = `${window.location.origin}/player?join=${gameCode}&player=${encodeURIComponent(normalizedName)}`;
+    setIssuedInvite({ name: normalizedName, link });
+    toast.success('Invite ready', {
+      description: `Share with ${normalizedName}`
+    });
+  };
+
+  const copyInviteLink = () => {
+    if (!issuedInvite) return;
+    navigator.clipboard.writeText(issuedInvite.link);
+    toast.success('Invite link copied');
+  };
+
+  const copyInviteCode = () => {
+    if (!gameCode) return;
+    navigator.clipboard.writeText(gameCode);
+    toast.success('Join code copied');
+  };
+
+  const clearIssuedInvite = () => {
+    setIssuedInvite(null);
+    setInviteName('');
+  };
+
   const roundStatusCopy: Record<typeof roundStatus, string> = {
     idle: 'Waiting for host to start the classic round',
     active: 'Round in progress',
@@ -267,7 +371,6 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
 
   const hasGame = Boolean(gameCode);
   const activePlayers = players.filter((player) => player.connected).length;
-  const canStartRound = hasGame && roundStatus !== 'active' && activePlayers >= 2 && !isStartingRound;
   const autoDrawActive = autoDrawEnabled && roundStatus === 'active';
 
   useEffect(() => {
@@ -383,6 +486,34 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
                 Auto Draw {autoDrawEnabled ? 'ON' : 'OFF'}
               </ActionButton>
             </div>
+            <div className={styles.payoutControl}>
+              <label className={styles.payoutLabel}>Payout</label>
+              <div className={styles.payoutInputs}>
+                <input
+                  type="number"
+                  min={0}
+                  value={payoutInput}
+                  onChange={(e) => {
+                    setPayoutInput(e.target.value);
+                    const numeric = Number(e.target.value);
+                    if (!Number.isNaN(numeric)) {
+                      setPayout(numeric);
+                    }
+                  }}
+                  disabled={!gameCode || roundStatus === 'active'}
+                />
+                <button
+                  onClick={handlePayoutSave}
+                  disabled={!gameCode || roundStatus === 'active' || payoutInput.trim() === ''}
+                >
+                  Save
+                </button>
+              </div>
+              <div className={styles.payoutMeta}>
+                <span className={styles.payoutMetaLabel}>Last saved payout</span>
+                <span className={styles.payoutMetaValue}>{formatCurrency(savedPayout)}</span>
+              </div>
+            </div>
             <p className={styles.startHint}>
               {activePlayers < 2
                 ? `Need at least 2 connected players to start (current: ${activePlayers}).`
@@ -415,6 +546,58 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
                   </button>
                 </div>
               </div>
+            </div>
+          )}
+
+          {hasGame && (
+            <div className={styles.inviteWidget}>
+              <div className={styles.inviteWidgetHeader}>
+                <div>
+                  <p className={styles.inviteWidgetLabel}>Issue Join Code</p>
+                  <p className={styles.inviteWidgetSub}>Generate a personalized link for a player</p>
+                </div>
+                {issuedInvite && (
+                  <button className={styles.inviteClearButton} onClick={clearIssuedInvite}>
+                    Reset
+                  </button>
+                )}
+              </div>
+              <div className={styles.inviteForm}>
+                <input
+                  type="text"
+                  maxLength={20}
+                  placeholder="Player name"
+                  value={inviteName}
+                  onChange={(e) => setInviteName(e.target.value)}
+                />
+                <button onClick={handleIssueInvite} disabled={!inviteName.trim()}>
+                  Generate
+                </button>
+              </div>
+              {issuedInvite ? (
+                <div className={styles.inviteDetails}>
+                  <div className={styles.inviteInfo}>
+                    <p className={styles.inviteName}>{issuedInvite.name}</p>
+                    <p className={styles.inviteLink}>{issuedInvite.link}</p>
+                    <div className={styles.inviteActions}>
+                      <button onClick={copyInviteLink}>Copy Link</button>
+                      <button onClick={copyInviteCode}>Copy Code</button>
+                    </div>
+                  </div>
+                  <div className={styles.inviteQr}>
+                    <QRCodeSVG
+                      value={issuedInvite.link}
+                      size={120}
+                      bgColor="transparent"
+                      fgColor="#39FF14"
+                    />
+                  </div>
+                </div>
+              ) : (
+                <p className={styles.invitePlaceholder}>
+                  Enter a name above to create a ready-to-share invite with QR code.
+                </p>
+              )}
             </div>
           )}
 
