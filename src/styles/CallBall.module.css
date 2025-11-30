@@ -1,0 +1,121 @@
+.callBall {
+  position: relative;
+  display: inline-block;
+}
+
+.ballInner {
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(135deg, #4EC9FF 0%, #6FDFFF 100%);
+  border-radius: 50%;
+  border: 3px solid rgba(255, 255, 255, 0.3);
+  box-shadow: 
+    0 8px 32px rgba(78, 201, 255, 0.6),
+    inset 0 -20px 30px rgba(0, 0, 0, 0.3),
+    inset 0 10px 20px rgba(255, 255, 255, 0.4);
+  position: relative;
+  overflow: hidden;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.shimmer {
+  position: absolute;
+  inset: -50%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.3) 50%,
+    transparent 100%
+  );
+  pointer-events: none;
+}
+
+.content {
+  position: relative;
+  z-index: 2;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+}
+
+.letter {
+  color: #0A0A0A;
+  line-height: 1;
+  opacity: 0.8;
+}
+
+.number {
+  color: #0A0A0A;
+  line-height: 1;
+}
+
+.glow {
+  position: absolute;
+  inset: -20px;
+  background: radial-gradient(circle, rgba(78, 201, 255, 0.6) 0%, transparent 70%);
+  border-radius: 50%;
+  z-index: -1;
+  animation: glowPulse 2s ease-in-out infinite;
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.6; transform: scale(1); }
+  50% { opacity: 1; transform: scale(1.1); }
+}
+
+/* Size variants */
+.small {
+  width: 60px;
+  height: 60px;
+}
+
+.small .letter {
+  font-size: 14px;
+}
+
+.small .number {
+  font-size: 24px;
+}
+
+.medium {
+  width: 100px;
+  height: 100px;
+}
+
+.medium .letter {
+  font-size: 20px;
+}
+
+.medium .number {
+  font-size: 40px;
+}
+
+.large {
+  width: 150px;
+  height: 150px;
+}
+
+.large .letter {
+  font-size: 28px;
+}
+
+.large .number {
+  font-size: 60px;
+}
+
+.huge {
+  width: 280px;
+  height: 280px;
+}
+
+.huge .letter {
+  font-size: 48px;
+}
+
+.huge .number {
+  font-size: 120px;
+}

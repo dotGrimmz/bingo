@@ -1,0 +1,53 @@
+.cardContainer {
+  width: 100%;
+  max-width: 500px;
+  margin: 0 auto;
+}
+
+.cardHeader {
+  margin-bottom: 12px;
+  text-align: center;
+}
+
+.cardTitle {
+  color: #4EC9FF;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.card {
+  background: rgba(11, 30, 45, 0.4);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 20px;
+  box-shadow: 0 8px 32px rgba(0, 0, 0, 0.4);
+  backdrop-filter: blur(10px);
+}
+
+.columnHeaders {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.columnHeader {
+  text-align: center;
+  color: #39FF14;
+  font-size: 24px;
+  padding: 8px 0;
+  text-shadow: 0 0 10px rgba(57, 255, 20, 0.6);
+}
+
+.grid {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.row {
+  display: grid;
+  grid-template-columns: repeat(5, 1fr);
+  gap: 8px;
+}

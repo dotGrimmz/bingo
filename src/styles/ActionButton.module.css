@@ -1,0 +1,121 @@
+.actionButton {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  padding: 14px 20px;
+  border: 2px solid;
+  border-radius: 12px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+  background: rgba(10, 10, 10, 0.4);
+}
+
+.actionButton:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.actionButton:not(:disabled):hover {
+  transform: translateY(-2px);
+}
+
+.actionButton:not(:disabled):active {
+  transform: translateY(0);
+}
+
+.icon {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.text {
+  font-size: 14px;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+}
+
+.glow {
+  position: absolute;
+  inset: -4px;
+  border-radius: 14px;
+  filter: blur(8px);
+  opacity: 0;
+  z-index: -1;
+  transition: opacity 0.3s ease;
+}
+
+/* Primary variant */
+.primary {
+  border-color: #39FF14;
+  color: #39FF14;
+}
+
+.primary .glow {
+  background: linear-gradient(135deg, #39FF14, #00FF80);
+}
+
+.primary:not(:disabled):hover {
+  background: rgba(57, 255, 20, 0.1);
+  box-shadow: 0 4px 20px rgba(57, 255, 20, 0.4);
+}
+
+.primary:not(:disabled):hover .glow {
+  opacity: 0.6;
+}
+
+.primary.active {
+  background: rgba(57, 255, 20, 0.2);
+  box-shadow: 0 0 20px rgba(57, 255, 20, 0.5);
+}
+
+/* Secondary variant */
+.secondary {
+  border-color: #4EC9FF;
+  color: #4EC9FF;
+}
+
+.secondary .glow {
+  background: linear-gradient(135deg, #4EC9FF, #6FDFFF);
+}
+
+.secondary:not(:disabled):hover {
+  background: rgba(78, 201, 255, 0.1);
+  box-shadow: 0 4px 20px rgba(78, 201, 255, 0.4);
+}
+
+.secondary:not(:disabled):hover .glow {
+  opacity: 0.6;
+}
+
+.secondary.active {
+  background: rgba(78, 201, 255, 0.2);
+  box-shadow: 0 0 20px rgba(78, 201, 255, 0.5);
+}
+
+/* Danger variant */
+.danger {
+  border-color: #FF3366;
+  color: #FF3366;
+}
+
+.danger .glow {
+  background: linear-gradient(135deg, #FF3366, #FF6B8A);
+}
+
+.danger:not(:disabled):hover {
+  background: rgba(255, 51, 102, 0.1);
+  box-shadow: 0 4px 20px rgba(255, 51, 102, 0.4);
+}
+
+.danger:not(:disabled):hover .glow {
+  opacity: 0.6;
+}
+
+.danger.active {
+  background: rgba(255, 51, 102, 0.2);
+  box-shadow: 0 0 20px rgba(255, 51, 102, 0.5);
+}

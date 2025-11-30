@@ -1,0 +1,555 @@
+.dashboard {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0A0A0A 0%, #0B1E2D 100%);
+  padding: 24px;
+}
+
+.header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 32px;
+  flex-wrap: wrap;
+  gap: 24px;
+}
+
+.branding {
+  flex: 1;
+  min-width: 250px;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.backButton {
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.7);
+  padding: 8px 16px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.backButton:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.logo {
+  font-size: 32px;
+  background: linear-gradient(135deg, #39FF14 0%, #4EC9FF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}
+
+.gameInfo {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+  flex-wrap: wrap;
+}
+
+.gameCodeBox {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.codeLabel {
+  color: rgba(243, 248, 255, 0.6);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.codeDisplay {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  background: rgba(78, 201, 255, 0.1);
+  border: 2px solid #4EC9FF;
+  border-radius: 8px;
+  padding: 8px 16px;
+}
+
+.code {
+  color: #4EC9FF;
+  font-size: 24px;
+  letter-spacing: 2px;
+}
+
+.copyButton {
+  background: transparent;
+  border: none;
+  color: #4EC9FF;
+  cursor: pointer;
+  padding: 4px;
+  transition: all 0.3s ease;
+}
+
+.copyButton:hover {
+  color: #39FF14;
+  transform: scale(1.1);
+}
+
+.copyButton:disabled {
+  color: rgba(243, 248, 255, 0.3);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.modeBadge {
+  display: flex;
+  align-items: center;
+}
+
+.badge {
+  background: rgba(57, 255, 20, 0.2);
+  border: 1px solid #39FF14;
+  border-radius: 20px;
+  padding: 8px 16px;
+  color: #39FF14;
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.roundTracker {
+  display: flex;
+  align-items: center;
+}
+
+.roundText {
+  color: #F3F8FF;
+  font-size: 16px;
+}
+
+.roundStatusPill {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 8px 16px;
+  border-radius: 12px;
+  border: 1px solid rgba(78, 201, 255, 0.4);
+  background: rgba(78, 201, 255, 0.08);
+  max-width: 240px;
+}
+
+.statusLabel {
+  font-size: 12px;
+  color: rgba(243, 248, 255, 0.6);
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.statusValue {
+  color: #f3f8ff;
+  font-size: 14px;
+}
+
+.mainContent {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 24px;
+}
+
+@media (max-width: 1200px) {
+  .mainContent {
+    grid-template-columns: 1fr;
+  }
+}
+
+.leftPanel,
+.rightPanel {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.sectionTitle {
+  color: #4EC9FF;
+  font-size: 18px;
+  margin-bottom: 16px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.controls {
+  background: rgba(11, 30, 45, 0.4);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+}
+
+.buttonGrid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 12px;
+}
+
+.roundStatus {
+  background: rgba(11, 30, 45, 0.4);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+}
+
+.winnersList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.winnerItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(10, 10, 10, 0.4);
+  border-radius: 12px;
+}
+
+.placeBadge {
+  width: 40px;
+  height: 40px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  font-size: 24px;
+}
+
+.place1 {
+  background: rgba(255, 215, 0, 0.2);
+  box-shadow: 0 0 15px rgba(255, 215, 0, 0.4);
+}
+
+.place2 {
+  background: rgba(192, 192, 192, 0.2);
+  box-shadow: 0 0 15px rgba(192, 192, 192, 0.4);
+}
+
+.place3 {
+  background: rgba(205, 127, 50, 0.2);
+  box-shadow: 0 0 15px rgba(205, 127, 50, 0.4);
+}
+
+.winnerName {
+  color: #F3F8FF;
+  font-size: 16px;
+}
+
+.noWinners {
+  text-align: center;
+  padding: 32px;
+  color: rgba(243, 248, 255, 0.5);
+}
+
+.playerList {
+  background: rgba(11, 30, 45, 0.4);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+}
+
+.players {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  max-height: 300px;
+  overflow-y: auto;
+}
+
+.playerItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 12px;
+  background: rgba(10, 10, 10, 0.4);
+  border-radius: 8px;
+}
+
+.statusDot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+}
+
+.connected {
+  background: #39FF14;
+  box-shadow: 0 0 8px rgba(57, 255, 20, 0.6);
+}
+
+.disconnected {
+  background: rgba(243, 248, 255, 0.3);
+}
+
+.playerName {
+  flex: 1;
+  color: #F3F8FF;
+  font-size: 14px;
+}
+
+.playerScore {
+  color: #39FF14;
+  font-size: 16px;
+}
+
+.callDisplay {
+  background: rgba(11, 30, 45, 0.4);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+  text-align: center;
+}
+
+.currentCallBall {
+  display: flex;
+  justify-content: center;
+  padding: 40px 0;
+}
+
+.callHistory {
+  background: rgba(11, 30, 45, 0.4);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+}
+
+.historyList {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(80px, 1fr));
+  gap: 12px;
+  max-height: 400px;
+  overflow-y: auto;
+}
+
+.historyItem {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 12px;
+  background: rgba(78, 201, 255, 0.1);
+  border: 1px solid rgba(78, 201, 255, 0.3);
+  border-radius: 8px;
+  transition: all 0.3s ease;
+}
+
+.historyItem:hover {
+  border-color: #4EC9FF;
+  box-shadow: 0 0 15px rgba(78, 201, 255, 0.4);
+}
+
+.historyLetter {
+  color: #4EC9FF;
+  font-size: 16px;
+}
+
+.historyNumber {
+  color: #F3F8FF;
+  font-size: 24px;
+}
+
+.qrButton {
+  background: transparent;
+  border: none;
+  color: #4EC9FF;
+  cursor: pointer;
+  padding: 4px;
+  font-size: 18px;
+  transition: all 0.3s ease;
+}
+
+.qrButton:hover {
+  transform: scale(1.1);
+}
+
+.qrButton:disabled {
+  color: rgba(243, 248, 255, 0.3);
+  cursor: not-allowed;
+  transform: none;
+}
+
+.emptyState {
+  text-align: center;
+  padding: 32px;
+  border: 1px dashed rgba(78, 201, 255, 0.4);
+  border-radius: 16px;
+  background: rgba(11, 30, 45, 0.2);
+  color: rgba(243, 248, 255, 0.8);
+}
+
+.emptyHint {
+  display: block;
+  margin-top: 6px;
+  color: rgba(243, 248, 255, 0.6);
+  font-size: 12px;
+}
+
+.roundSummary {
+  color: rgba(243, 248, 255, 0.8);
+  margin-bottom: 16px;
+}
+
+.startHint {
+  margin-top: 12px;
+  font-size: 13px;
+  color: rgba(243, 248, 255, 0.7);
+}
+
+.joinWidget {
+  background: rgba(11, 30, 45, 0.45);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 20px;
+  margin-top: 16px;
+}
+
+.joinWidgetHeader {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 12px;
+  color: #4EC9FF;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.joinWidgetLabel {
+  font-size: 13px;
+}
+
+.joinWidgetAction {
+  background: transparent;
+  border: 1px solid rgba(78, 201, 255, 0.4);
+  color: #4EC9FF;
+  padding: 6px 12px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-size: 12px;
+}
+
+.joinWidgetBody {
+  display: flex;
+  gap: 16px;
+  align-items: center;
+}
+
+.joinWidgetQr {
+  background: rgba(10, 10, 10, 0.4);
+  padding: 12px;
+  border-radius: 16px;
+  border: 1px solid rgba(78, 201, 255, 0.2);
+}
+
+.joinWidgetInfo {
+  flex: 1;
+  color: #f3f8ff;
+}
+
+.joinWidgetHint {
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+  opacity: 0.7;
+}
+
+.joinWidgetLink {
+  font-size: 14px;
+  word-break: break-all;
+  margin: 6px 0;
+  font-family: 'Courier New', Courier, monospace;
+}
+
+.joinWidgetCopy {
+  background: linear-gradient(135deg, #39FF14, #4EC9FF);
+  border: none;
+  border-radius: 999px;
+  padding: 8px 16px;
+  color: #0a0a0a;
+  cursor: pointer;
+  font-weight: 600;
+}
+
+.qrModal {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(0, 0, 0, 0.85);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 1000;
+  backdrop-filter: blur(5px);
+}
+
+.qrContent {
+  background: linear-gradient(135deg, #0a0e27 0%, #1a1f3a 100%);
+  border-radius: 24px;
+  padding: 48px;
+  text-align: center;
+  box-shadow: 
+    0 8px 32px rgba(0, 0, 0, 0.4),
+    inset 0 1px 0 rgba(255, 255, 255, 0.05),
+    0 0 60px rgba(78, 201, 255, 0.3);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  max-width: 90vw;
+}
+
+.qrTitle {
+  color: #4EC9FF;
+  margin-bottom: 32px;
+}
+
+.qrCodeWrapper {
+  background: white;
+  padding: 24px;
+  border-radius: 16px;
+  display: inline-block;
+  margin-bottom: 24px;
+  box-shadow: 0 4px 20px rgba(78, 201, 255, 0.3);
+}
+
+.qrGameCode {
+  color: #F3F8FF;
+  font-size: 18px;
+  margin-bottom: 24px;
+}
+
+.qrGameCode strong {
+  color: #4EC9FF;
+  font-size: 24px;
+  letter-spacing: 2px;
+}
+
+.qrCloseButton {
+  background: linear-gradient(135deg, #4EC9FF 0%, #39FF14 100%);
+  border: none;
+  border-radius: 12px;
+  padding: 14px 32px;
+  color: #0a0e27;
+  cursor: pointer;
+  transition: transform 0.2s ease;
+}
+
+.qrCloseButton:hover {
+  transform: translateY(-2px);
+}
+
+.qrCloseButton:active {
+  transform: translateY(0);
+}

@@ -1,0 +1,288 @@
+.summaryScreen {
+  min-height: 100vh;
+  background: linear-gradient(135deg, #0A0A0A 0%, #0B1E2D 100%);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+}
+
+.container {
+  max-width: 500px;
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+  position: relative;
+}
+
+.backButton {
+  position: absolute;
+  top: 0;
+  left: 0;
+  background: rgba(255, 255, 255, 0.05);
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.7);
+  padding: 8px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: all 0.3s ease;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  z-index: 10;
+}
+
+.backButton:hover {
+  background: rgba(255, 255, 255, 0.1);
+  color: rgba(255, 255, 255, 0.9);
+  border-color: rgba(255, 255, 255, 0.2);
+}
+
+.header {
+  text-align: center;
+  padding-top: 40px;
+}
+
+.placementBadge {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 16px;
+}
+
+.placementEmoji {
+  font-size: 64px;
+  filter: drop-shadow(0 4px 20px rgba(57, 255, 20, 0.4));
+}
+
+.title {
+  font-size: 40px;
+  background: linear-gradient(135deg, #39FF14 0%, #4EC9FF 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  margin-bottom: 8px;
+}
+
+.player {
+  color: rgba(243, 248, 255, 0.8);
+  font-size: 18px;
+}
+
+.statsCard {
+  background: rgba(11, 30, 45, 0.4);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.roundPoints {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 16px;
+  background: rgba(57, 255, 20, 0.1);
+  border: 1px solid rgba(57, 255, 20, 0.3);
+  border-radius: 12px;
+}
+
+.label {
+  color: #F3F8FF;
+  font-size: 16px;
+}
+
+.points {
+  color: #39FF14;
+  font-size: 32px;
+  text-shadow: 0 0 15px rgba(57, 255, 20, 0.6);
+}
+
+.bonuses {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.bonusTitle {
+  color: #4EC9FF;
+  font-size: 16px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+}
+
+.bonusGrid {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.bonusItem {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  background: rgba(10, 10, 10, 0.4);
+  border: 2px solid rgba(78, 201, 255, 0.2);
+  border-radius: 12px;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.bonusIcon {
+  width: 48px;
+  height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 8px;
+  background: rgba(78, 201, 255, 0.1);
+  color: #4EC9FF;
+}
+
+.bonusInfo {
+  flex: 1;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.bonusName {
+  color: #F3F8FF;
+  font-size: 16px;
+}
+
+.bonusPoints {
+  color: #4EC9FF;
+  font-size: 18px;
+}
+
+.achieved {
+  border-color: #39FF14;
+  background: rgba(57, 255, 20, 0.05);
+}
+
+.achieved .bonusIcon {
+  background: rgba(57, 255, 20, 0.2);
+  color: #39FF14;
+}
+
+.achieved .bonusPoints {
+  color: #39FF14;
+}
+
+.achievedGlow {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(circle, rgba(57, 255, 20, 0.2) 0%, transparent 70%);
+  pointer-events: none;
+  animation: glowPulse 2s ease-in-out infinite;
+}
+
+@keyframes glowPulse {
+  0%, 100% { opacity: 0.6; }
+  50% { opacity: 1; }
+}
+
+.locked {
+  opacity: 0.5;
+}
+
+.total {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 20px 16px;
+  background: rgba(78, 201, 255, 0.1);
+  border: 2px solid #4EC9FF;
+  border-radius: 12px;
+}
+
+.totalLabel {
+  color: #F3F8FF;
+  font-size: 18px;
+}
+
+.totalPoints {
+  color: #4EC9FF;
+  font-size: 36px;
+  text-shadow: 0 0 15px rgba(78, 201, 255, 0.6);
+}
+
+.countdown {
+  text-align: center;
+}
+
+.countdownLabel {
+  color: rgba(243, 248, 255, 0.7);
+  font-size: 14px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  margin-bottom: 12px;
+}
+
+.countdownNumber {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 80px;
+  height: 80px;
+  background: rgba(78, 201, 255, 0.1);
+  border: 3px solid #4EC9FF;
+  border-radius: 50%;
+  box-shadow: 0 0 30px rgba(78, 201, 255, 0.4);
+}
+
+.number {
+  color: #4EC9FF;
+  font-size: 40px;
+}
+
+.continueButton {
+  padding: 18px 32px;
+  background: rgba(57, 255, 20, 0.1);
+  border: 2px solid #39FF14;
+  border-radius: 16px;
+  cursor: pointer;
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.continueButton:hover {
+  background: #39FF14;
+  transform: translateY(-2px);
+  box-shadow: 0 8px 30px rgba(57, 255, 20, 0.6);
+}
+
+.continueButton:hover .buttonText {
+  color: #0A0A0A;
+}
+
+.buttonGlow {
+  position: absolute;
+  inset: -4px;
+  background: linear-gradient(135deg, #39FF14, #00FF80);
+  filter: blur(12px);
+  opacity: 0;
+  z-index: 0;
+  transition: opacity 0.3s ease;
+}
+
+.continueButton:hover .buttonGlow {
+  opacity: 0.7;
+}
+
+.buttonText {
+  position: relative;
+  z-index: 1;
+  color: #39FF14;
+  font-size: 18px;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  transition: color 0.3s ease;
+}
