@@ -8,12 +8,14 @@ import { ChevronUp, ChevronDown, ArrowLeft, Gem } from 'lucide-react';
 import { useSocket } from '../../context/SocketContext';
 import { getGameState } from '../../lib/apiClient';
 import type { BingoCallResponse, GameStateResponse } from '../../lib/apiClient';
+import type { ClassicGameSummary, PlayerCardPayload } from '../../types/game';
 
 interface PlayerGameScreenProps {
   playerName: string;
   gameCode: string;
   playerId: string | null;
-  onRoundEnd: () => void;
+  card: PlayerCardPayload | null;
+  onRoundEnd: (summary: ClassicGameSummary) => void;
   onBack: () => void;
 }
 
@@ -45,12 +47,19 @@ const generateBingoCard = (): (number | 'FREE')[][] => {
   return card;
 };
 
-export default function PlayerGameScreen({ playerName, gameCode, playerId, onRoundEnd, onBack }: PlayerGameScreenProps) {
-  const [bingoNumbers] = useState(() => generateBingoCard());
-  const [markedTiles, setMarkedTiles] = useState(() => 
-    Array(5).fill(null).map((_, row) => 
-      Array(5).fill(null).map((_, col) => row === 2 && col === 2)
-    )
+const createDefaultMarkedTiles = () =>
+  Array(5)
+    .fill(null)
+    .map((_, row) =>
+      Array(5)
+        .fill(null)
+        .map((_, col) => row === 2 && col === 2)
+    );
+
+export default function PlayerGameScreen({ playerName, gameCode, playerId, card, onRoundEnd, onBack }: PlayerGameScreenProps) {
+  const [bingoNumbers, setBingoNumbers] = useState<(number | 'FREE')[][]>(() => card?.numbers ?? generateBingoCard());
+  const [markedTiles, setMarkedTiles] = useState<boolean[][]>(() =>
+    card?.marked ? card.marked.map((row) => [...row]) : createDefaultMarkedTiles()
   );
   const [currentCall, setCurrentCall] = useState<BingoCallResponse | null>(null);
   const [callHistory, setCallHistory] = useState<BingoCallResponse[]>([]);
@@ -59,11 +68,18 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
   const [placement, setPlacement] = useState<1 | 2 | 3 | null>(null);
   const [hasWon, setHasWon] = useState(false);
   const [calledNumbers, setCalledNumbers] = useState<Set<number>>(new Set());
-  const [notification, setNotification] = useState<string | null>(null);
   const [payoutAmount, setPayoutAmount] = useState(0);
+  const [playerDirectory, setPlayerDirectory] = useState<Record<string, string>>({});
   const socket = useSocket();
 
   const historyPanelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (card) {
+      setBingoNumbers(card.numbers);
+      setMarkedTiles(card.marked.map((row) => [...row]));
+    }
+  }, [card]);
 
   useEffect(() => {
     if (historyPanelRef.current) {
@@ -117,23 +133,29 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
         setCalledNumbers(new Set(next.map((c) => c.number)));
         return next;
       });
-      setNotification(`Called ${call.letter}${call.number}`);
     };
 
     const handleRoundStarted = () => {
       setCallHistory([]);
       setCurrentCall(null);
       setHasWon(false);
+      setPlacement(null);
       setShowBingo(false);
-       setCalledNumbers(new Set());
-       setNotification('Round starting!');
+      setCalledNumbers(new Set());
+      setMarkedTiles(card?.marked ? card.marked.map((row) => [...row]) : createDefaultMarkedTiles());
     };
 
-    const handleRoundEnded = () => {
+    const handleRoundEnded = (roundData?: GameStateResponse['round']) => {
       setShowBingo(false);
-      setHasWon(false);
-      onRoundEnd();
-      setNotification('Round ended. Await next round.');
+      const winningEntry = roundData?.winners?.[0];
+      const playerWon = Boolean(winningEntry && winningEntry.playerId === playerId);
+      setPlacement(winningEntry?.placement ?? null);
+      setHasWon(playerWon);
+      onRoundEnd({
+        payout: payoutAmount,
+        playerWon,
+        winnerName: winningEntry ? playerDirectory[winningEntry.playerId] ?? 'Player' : undefined
+      });
     };
 
     const handleBingoUpdate = (payload: { winner?: { playerId: string; placement: 1 | 2 | 3 }; valid: boolean }) => {
@@ -142,10 +164,7 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
           setPlacement(payload.winner.placement);
           setShowBingo(true);
           setHasWon(true);
-          setNotification('BINGO! You won this round.');
         }
-      } else if (payload.winner) {
-        setNotification('Another player called BINGO!');
       }
     };
 
@@ -162,7 +181,7 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
       socket.off('round:ended', handleRoundEnded);
       socket.off('bingo:update', handleBingoUpdate);
     };
-  }, [socket, gameCode, playerId, onRoundEnd, hasWon]);
+  }, [socket, gameCode, playerId, onRoundEnd, hasWon, card, playerDirectory, payoutAmount]);
 
   const handleBingo = () => {
     if (hasWon || !playerId) {
@@ -183,6 +202,11 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
 
   const hydrateFromState = (state: GameStateResponse) => {
     setPayoutAmount(state.payout ?? 0);
+    const directory: Record<string, string> = {};
+    state.players?.forEach((player) => {
+      directory[player.id] = player.name;
+    });
+    setPlayerDirectory(directory);
     if (state.round?.calls?.length) {
       setCallHistory(state.round.calls);
       setCurrentCall(state.round.calls[0]);
@@ -193,29 +217,11 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
       setCalledNumbers(new Set());
     }
 
-    if (!state.round) {
-      setNotification('Waiting for host to start the round.');
-    } else if (state.round.status === 'active') {
-      setNotification('Round in progress...');
-    }
   };
-
-  useEffect(() => {
-    if (!notification) return;
-    const timeout = setTimeout(() => setNotification(null), 4000);
-    return () => clearTimeout(timeout);
-  }, [notification]);
 
   return (
     <div className={styles.gameScreen}>
       {showBingo && <Confetti placement={placement!} />}
-      {notification && (
-        <div className={styles.notificationOverlay}>
-          <div className={styles.notificationCard}>
-            <p>{notification}</p>
-          </div>
-        </div>
-      )}
 
       <div className={styles.header}>
         <button onClick={onBack} className={styles.backButton}>
@@ -237,6 +243,7 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
           numbers={bingoNumbers}
           markedTiles={markedTiles}
           onTileClick={handleTileClick}
+          highlightedNumbers={calledNumbers}
         />
       </div>
 
@@ -248,7 +255,7 @@ export default function PlayerGameScreen({ playerName, gameCode, playerId, onRou
           ) : (
             <div className={styles.emptyCall}>
               <p>No calls yet</p>
-              <span className={styles.emptyHint}>Waiting for host to start the round</span>
+              <span className={styles.emptyHint}>Waiting for host to start the game</span>
             </div>
           )}
         </div>

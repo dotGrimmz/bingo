@@ -35,11 +35,7 @@ export function SocketProvider({ userId, children }: SocketProviderProps) {
     };
   }, [socket, userId]);
 
-  return (
-    <SocketContext.Provider value={isConnected ? socket : null}>
-      {children}
-    </SocketContext.Provider>
-  );
+  return <SocketContext.Provider value={socket}>{children}</SocketContext.Provider>;
 }
 
 export function useSocket() {

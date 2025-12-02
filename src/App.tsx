@@ -10,6 +10,9 @@ import styles from './styles/App.module.css';
 import { useAnonymousAuth } from './hooks/useAnonymousAuth';
 import { SocketProvider } from './context/SocketContext';
 import { Toaster } from './components/ui/sonner';
+import type { ClassicGameSummary, PlayerCardPayload } from './types/game';
+
+const ADMIN_AUTH_KEY = 'admin-authenticated';
 
 type View = 'select' | 'player-join' | 'player-game' | 'player-summary' | 'admin-signin' | 'host' | 'tv';
 type PlayerStage = 'join' | 'game' | 'summary';
@@ -27,6 +30,8 @@ export default function App() {
   const [playerName, setPlayerName] = useState('');
   const [playerId, setPlayerId] = useState<string | null>(null);
   const [gameCode, setGameCode] = useState('');
+  const [playerCard, setPlayerCard] = useState<PlayerCardPayload | null>(null);
+  const [gameSummary, setGameSummary] = useState<ClassicGameSummary | null>(null);
   const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
 
   useEffect(() => {
@@ -34,6 +39,16 @@ export default function App() {
       console.log('[App] Authenticated user ready', { uid: user.uid, view: homeView });
     }
   }, [user, homeView]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined') {
+      return;
+    }
+    const storedAdmin = localStorage.getItem(ADMIN_AUTH_KEY);
+    if (storedAdmin === 'true') {
+      setIsAdminAuthenticated(true);
+    }
+  }, []);
 
   useEffect(() => {
     const params = new URLSearchParams(location.search);
@@ -49,27 +64,45 @@ export default function App() {
     }
   }, [location, navigate]);
 
-  const handleJoinGame = (name: string, code: string, id: string) => {
+  const handleJoinGame = (name: string, code: string, id: string, card: PlayerCardPayload | null) => {
     setPlayerName(name);
     setGameCode(code);
     setPlayerId(id);
+    setPlayerCard(card);
+    setGameSummary(null);
     setPlayerStage('game');
     setHomeView('player-game');
     console.log('[App] Player attempting to join game', { uid: user?.uid, name, code });
   };
 
-  const handleRoundEnd = () => {
+  const handleRoundEnd = (summary: ClassicGameSummary) => {
+    setGameSummary(summary);
     setPlayerStage('summary');
     setHomeView('player-summary');
   };
 
-  const handleNextRound = () => {
+  const handleReturnToJoin = () => {
+    setPlayerStage('join');
+    setHomeView('player-join');
+    setPlayerId(null);
+    setPlayerCard(null);
+    setGameSummary(null);
+    navigate('/player');
+  };
+
+  const handleEnterNextGame = () => {
+    setGameSummary(null);
+    setPlayerCard(null);
     setPlayerStage('game');
     setHomeView('player-game');
+    navigate('/player');
   };
 
   const handleAdminSignIn = () => {
     setIsAdminAuthenticated(true);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem(ADMIN_AUTH_KEY, 'true');
+    }
     setHomeView('host');
     console.log('[App] Admin sign-in success, switching to host view', { uid: user?.uid });
   };
@@ -77,6 +110,8 @@ export default function App() {
   const handleBackToSelect = () => {
     setPlayerStage('join');
     setPlayerId(null);
+    setPlayerCard(null);
+    setGameSummary(null);
     goHome();
     console.log('[App] Returning to view selector', { uid: user?.uid });
   };
@@ -90,7 +125,10 @@ export default function App() {
       return (
         <RoundSummaryScreen
           playerName={playerName}
-          onNextRound={handleNextRound}
+          summary={gameSummary}
+          gameCode={gameCode}
+          onReturn={handleReturnToJoin}
+          onNextGame={handleEnterNextGame}
           onBack={onBack}
         />
       );
@@ -101,6 +139,7 @@ export default function App() {
         playerName={playerName}
         gameCode={gameCode}
         playerId={playerId}
+        card={playerCard}
         onRoundEnd={handleRoundEnd}
         onBack={onBack}
       />

@@ -23,7 +23,8 @@ const GAME_CODE_ALPHABET = 'ABCDEFGHJKMNPQRSTUVWXYZ23456789';
 
 export class GameService {
   private games = new Map<string, GameState>();
-  private gamesCollection = firestore.collection('games');
+  private gamesCollection = firestore ? firestore.collection('games') : null;
+  private firestoreDisabled = !this.gamesCollection;
   private hasLoadedFromFirestore = false;
 
   async createGame(hostSocketId?: string): Promise<GameState> {
@@ -252,6 +253,54 @@ export class GameService {
     };
   }
 
+  private serializeCard(card: BingoCard | null | undefined) {
+    if (!card) {
+      return null;
+    }
+    const serializeMatrix = <T>(matrix: T[][]) =>
+      matrix.reduce<Record<string, T[]>>((acc, row, index) => {
+        acc[index] = row.map((value) => value);
+        return acc;
+      }, {});
+    return {
+      id: card.id,
+      numbers: serializeMatrix(card.numbers),
+      marked: serializeMatrix(card.marked)
+    };
+  }
+
+  private deserializeCard(raw: unknown): BingoCard | null {
+    if (!raw || typeof raw !== 'object') {
+      return null;
+    }
+    const candidate = raw as {
+      id?: string;
+      numbers?: Record<string, unknown>;
+      marked?: Record<string, unknown>;
+    };
+    const parseMatrix = <T>(source?: Record<string, unknown>): T[][] | null => {
+      if (!source) {
+        return null;
+      }
+      return Object.keys(source)
+        .sort((a, b) => Number(a) - Number(b))
+        .map((key) => {
+          const row = source[key];
+          return Array.isArray(row) ? [...(row as T[])] : [];
+        });
+    };
+    const numbers = parseMatrix<(number | 'FREE')>(candidate.numbers);
+    const marked = parseMatrix<boolean>(candidate.marked);
+    if (!candidate.id || !numbers || !marked) {
+      return null;
+    }
+    return {
+      id: candidate.id,
+      numbers,
+      marked
+    };
+  }
+
   // Placeholder until we plug in a real validator that checks patterns + host confirmation
   private validateBingoClaim(round: Round, claim: BingoClaimPayload): boolean {
     if (!round.calls.length) {
@@ -262,66 +311,128 @@ export class GameService {
     return true;
   }
 
-  private persist(promise: Promise<unknown>) {
-    promise.catch((error) => console.error('[GameService] Firestore error', error));
+  private persist(promise?: Promise<unknown>) {
+    if (!promise) return;
+    promise.catch((error) => {
+      console.error('[GameService] Firestore error', error);
+      if (this.isAuthError(error)) {
+        this.disableFirestore();
+      }
+    });
   }
 
   private async saveGameSnapshot(game: GameState) {
-    await this.gamesCollection.doc(game.code).set(
-      {
-        code: game.code,
-        createdAt: game.createdAt,
-        mode: game.mode,
-        hostSocketId: game.hostSocketId ?? null,
-        state: game.state,
-        payout: game.payout,
-        activeRoundId: game.activeRoundId ?? null,
-        updatedAt: Date.now()
-      },
-      { merge: true }
-    );
-  }
-
-  private async savePlayer(gameCode: string, player: Player) {
-    await this.gamesCollection
-      .doc(gameCode)
-      .collection('players')
-      .doc(player.id)
-      .set({
-        id: player.id,
-        name: player.name,
-        connectedAt: player.connectedAt,
-        status: player.status,
-        hasSubmittedBingo: player.hasSubmittedBingo,
-        card: player.card
-      });
-  }
-
-  private async saveRound(gameCode: string, round: Round) {
-    await this.gamesCollection
-      .doc(gameCode)
-      .collection('rounds')
-      .doc(round.id)
-      .set(
+    if (!this.gamesCollection || this.firestoreDisabled) {
+      return;
+    }
+    try {
+      await this.gamesCollection.doc(game.code).set(
         {
-          id: round.id,
-          sequence: round.sequence,
-          startedAt: round.startedAt,
-          endedAt: round.endedAt ?? null,
-          status: round.status,
-          calls: round.calls,
-          winners: round.winners
+          code: game.code,
+          createdAt: game.createdAt,
+          mode: game.mode,
+          hostSocketId: game.hostSocketId ?? null,
+          state: game.state,
+          payout: game.payout,
+          activeRoundId: game.activeRoundId ?? null,
+          updatedAt: Date.now()
         },
         { merge: true }
       );
+    } catch (error) {
+      console.warn('[GameService] Unable to save game snapshot:', error);
+      if (this.isAuthError(error)) {
+        this.disableFirestore();
+      }
+    }
+  }
+
+  private async savePlayer(gameCode: string, player: Player) {
+    if (!this.gamesCollection || this.firestoreDisabled) {
+      return;
+    }
+    try {
+      await this.gamesCollection
+        .doc(gameCode)
+        .collection('players')
+        .doc(player.id)
+        .set({
+          id: player.id,
+          name: player.name,
+          connectedAt: player.connectedAt,
+          status: player.status,
+          hasSubmittedBingo: player.hasSubmittedBingo,
+          card: this.serializeCard(player.card)
+        });
+    } catch (error) {
+      console.warn('[GameService] Unable to save player:', error);
+      if (this.isAuthError(error)) {
+        this.disableFirestore();
+      }
+    }
+  }
+
+  private async saveRound(gameCode: string, round: Round) {
+    if (!this.gamesCollection || this.firestoreDisabled) {
+      return;
+    }
+    try {
+      await this.gamesCollection
+        .doc(gameCode)
+        .collection('rounds')
+        .doc(round.id)
+        .set(
+          {
+            id: round.id,
+            sequence: round.sequence,
+            startedAt: round.startedAt,
+            endedAt: round.endedAt ?? null,
+            status: round.status,
+            calls: round.calls,
+            winners: round.winners
+          },
+          { merge: true }
+        );
+    } catch (error) {
+      console.warn('[GameService] Unable to save round:', error);
+      if (this.isAuthError(error)) {
+        this.disableFirestore();
+      }
+    }
   }
 
   private async updateRoundCalls(gameCode: string, round: Round) {
-    await this.gamesCollection
-      .doc(gameCode)
-      .collection('rounds')
-      .doc(round.id)
-      .set({ calls: round.calls, updatedAt: Date.now() }, { merge: true });
+    if (!this.gamesCollection || this.firestoreDisabled) {
+      return;
+    }
+    try {
+      await this.gamesCollection
+        .doc(gameCode)
+        .collection('rounds')
+        .doc(round.id)
+        .set({ calls: round.calls, updatedAt: Date.now() }, { merge: true });
+    } catch (error) {
+      console.warn('[GameService] Unable to update round calls:', error);
+      if (this.isAuthError(error)) {
+        this.disableFirestore();
+      }
+    }
+  }
+
+  private isAuthError(error: unknown) {
+    if (!error) return false;
+    const code = (error as { code?: number | string }).code;
+    const message = (error as Error).message ?? '';
+    return code === 16 || code === 'UNAUTHENTICATED' || message.includes('UNAUTHENTICATED');
+  }
+
+  private disableFirestore() {
+    if (this.firestoreDisabled) {
+      return;
+    }
+    console.warn('[GameService] Disabling Firestore persistence after authentication errors.');
+    this.firestoreDisabled = true;
+    this.gamesCollection = null;
   }
 
   private getActiveOrPendingGame() {
@@ -329,52 +440,69 @@ export class GameService {
   }
 
   async restoreLatestGame(): Promise<GameState | null> {
-    if (this.hasLoadedFromFirestore) {
+    if (this.hasLoadedFromFirestore || !this.gamesCollection || this.firestoreDisabled) {
+      this.hasLoadedFromFirestore = true;
       return this.getActiveOrPendingGame() ?? null;
     }
 
-    this.hasLoadedFromFirestore = true;
-    const snapshot = await this.gamesCollection.orderBy('createdAt', 'desc').limit(1).get();
-    if (snapshot.empty) {
-      return null;
-    }
+    try {
+      const snapshot = await this.gamesCollection.orderBy('createdAt', 'desc').limit(1).get();
+      this.hasLoadedFromFirestore = true;
+      if (snapshot.empty) {
+        return null;
+      }
 
-    const gameDoc = snapshot.docs[0];
-    const data = gameDoc.data();
+      const gameDoc = snapshot.docs[0];
+      const data = gameDoc.data();
 
     const playersSnap = await gameDoc.ref.collection('players').get();
     const players = new Map<string, Player>();
     playersSnap.forEach((playerDoc) => {
-      const playerData = playerDoc.data() as Player;
-      players.set(playerDoc.id, playerData);
+      const playerData = playerDoc.data() as Record<string, unknown>;
+      players.set(playerDoc.id, {
+        id: String(playerData.id ?? playerDoc.id),
+        name: String(playerData.name ?? 'Player'),
+        connectedAt: Number(playerData.connectedAt ?? Date.now()),
+        status: (playerData.status as Player['status']) ?? 'disconnected',
+        hasSubmittedBingo: Boolean(playerData.hasSubmittedBingo),
+        card: this.deserializeCard(playerData.card) ?? this.generateBingoCard()
+      });
     });
 
-    const roundsSnap = await gameDoc.ref.collection('rounds').orderBy('sequence').get();
-    const rounds: Round[] = roundsSnap.docs.map((roundDoc) => {
-      const roundData = roundDoc.data() as Round;
-      return {
-        ...roundData,
-        calls: roundData.calls ?? [],
-        winners: roundData.winners ?? []
+      const roundsSnap = await gameDoc.ref.collection('rounds').orderBy('sequence').get();
+      const rounds: Round[] = roundsSnap.docs.map((roundDoc) => {
+        const roundData = roundDoc.data() as Round;
+        return {
+          ...roundData,
+          calls: roundData.calls ?? [],
+          winners: roundData.winners ?? []
+        };
+      });
+
+      const restoredCode = (data.code as string).toUpperCase();
+      const restored: GameState = {
+        code: restoredCode,
+        createdAt: data.createdAt,
+        mode: data.mode ?? 'classic',
+        state: data.state ?? 'idle',
+        payout: data.payout ?? 0,
+        hostSocketId: data.hostSocketId ?? undefined,
+        players,
+        rounds,
+        activeRoundId: data.activeRoundId ?? undefined
       };
-    });
 
-    const restoredCode = (data.code as string).toUpperCase();
-    const restored: GameState = {
-      code: restoredCode,
-      createdAt: data.createdAt,
-      mode: data.mode ?? 'classic',
-      state: data.state ?? 'idle',
-      payout: data.payout ?? 0,
-      hostSocketId: data.hostSocketId ?? undefined,
-      players,
-      rounds,
-      activeRoundId: data.activeRoundId ?? undefined
-    };
-
-    this.games.clear();
-    this.games.set(restored.code, restored);
-    return restored;
+      this.games.clear();
+      this.games.set(restored.code, restored);
+      return restored;
+    } catch (error) {
+      this.hasLoadedFromFirestore = true;
+      console.warn('[GameService] Falling back to in-memory storage. Firestore restore failed:', error);
+      if (this.isAuthError(error)) {
+        this.disableFirestore();
+      }
+      return this.getActiveOrPendingGame() ?? null;
+    }
   }
   setPayout(code: string, amount: number): GameState {
     const game = this.requireGame(code);

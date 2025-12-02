@@ -293,10 +293,49 @@
   background: rgba(243, 248, 255, 0.3);
 }
 
+.pending {
+  background: #facc15;
+  box-shadow: 0 0 8px rgba(250, 204, 21, 0.6);
+}
+
 .playerName {
   flex: 1;
   color: #F3F8FF;
   font-size: 14px;
+}
+
+.pendingBadge {
+  border: 1px solid rgba(250, 204, 21, 0.5);
+  color: #facc15;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.playerActions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.playerCopyButton {
+  background: rgba(78, 201, 255, 0.12);
+  border: 1px solid rgba(78, 201, 255, 0.4);
+  color: #4EC9FF;
+  border-radius: 6px;
+  padding: 4px;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: all 0.2s ease;
+}
+
+.playerCopyButton:hover {
+  background: rgba(78, 201, 255, 0.25);
+  transform: translateY(-1px);
 }
 
 .playerScore {

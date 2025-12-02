@@ -4,10 +4,20 @@ import styles from '../../styles/JoinScreen.module.css';
 import { ArrowLeft } from 'lucide-react';
 import { getGameState } from '../../lib/apiClient';
 import { useSocket } from '../../context/SocketContext';
+import type { PlayerCardPayload } from '../../types/game';
 
 interface JoinScreenProps {
-  onJoin: (name: string, code: string, playerId: string) => void;
+  onJoin: (name: string, code: string, playerId: string, card: PlayerCardPayload | null) => void;
   onBack: () => void;
+}
+
+interface PlayerJoinResponse {
+  ok: boolean;
+  message?: string;
+  player?: {
+    id: string;
+    card?: PlayerCardPayload;
+  };
 }
 
 export default function JoinScreen({ onJoin, onBack }: JoinScreenProps) {
@@ -72,9 +82,9 @@ export default function JoinScreen({ onJoin, onBack }: JoinScreenProps) {
       const joinCode = gameCode.trim().toUpperCase();
 
       await new Promise<void>((resolve, reject) => {
-        socket.emit('player:join', { gameCode: joinCode, playerName: displayName.trim() }, (response: { ok: boolean; message?: string; player?: { id: string } }) => {
+        socket.emit('player:join', { gameCode: joinCode, playerName: displayName.trim() }, (response: PlayerJoinResponse) => {
           if (response?.ok && response.player) {
-            onJoin(displayName.trim(), joinCode, response.player.id);
+            onJoin(displayName.trim(), joinCode, response.player.id, response.player.card ?? null);
             resolve();
           } else {
             reject(new Error(response?.message ?? 'Unable to join game.'));

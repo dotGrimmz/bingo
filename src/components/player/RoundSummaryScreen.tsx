@@ -2,23 +2,25 @@ import { useEffect, useRef, useState } from 'react';
 import gsap from 'gsap';
 import styles from '../../styles/RoundSummaryScreen.module.css';
 import { ArrowLeft } from 'lucide-react';
+import type { ClassicGameSummary } from '../../types/game';
+import { useSocket } from '../../context/SocketContext';
 
 interface RoundSummaryScreenProps {
   playerName: string;
-  onNextRound: () => void;
+  summary: ClassicGameSummary | null;
+  gameCode: string;
+  onReturn: () => void;
+  onNextGame: () => void;
   onBack: () => void;
 }
 
-export default function RoundSummaryScreen({ playerName, onNextRound, onBack }: RoundSummaryScreenProps) {
+export default function RoundSummaryScreen({ playerName, summary, gameCode, onReturn, onNextGame, onBack }: RoundSummaryScreenProps) {
   const containerRef = useRef<HTMLDivElement>(null);
-  const countdownRef = useRef<HTMLDivElement>(null);
-  const [countdown, setCountdown] = useState(10);
-
-  const roundStats = {
-    roundPoints: 500,
-    placement: 1 as 1 | 2 | 3,
-    nextRound: 3
-  };
+  const [nextRoundReady, setNextRoundReady] = useState(false);
+  const socket = useSocket();
+  const isWinner = summary?.playerWon ?? false;
+  const winnerName = summary?.winnerName;
+  const payout = summary?.payout ?? 0;
 
   useEffect(() => {
     if (containerRef.current) {
@@ -33,38 +35,15 @@ export default function RoundSummaryScreen({ playerName, onNextRound, onBack }: 
   }, []);
 
   useEffect(() => {
-    const timer = setInterval(() => {
-      setCountdown(prev => {
-        if (prev <= 1) {
-          clearInterval(timer);
-          onNextRound();
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
+    const handleRoundStarted = () => {
+      setNextRoundReady(true);
+    };
 
-    return () => clearInterval(timer);
-  }, [onNextRound]);
-
-  useEffect(() => {
-    if (countdownRef.current) {
-      gsap.fromTo(countdownRef.current,
-        { scale: 1.2 },
-        { 
-          scale: 1,
-          duration: 0.3,
-          ease: 'back.out(2)'
-        }
-      );
-    }
-  }, [countdown]);
-
-  const placementLabels = {
-    1: { emoji: '🥇', text: '1st Place!' },
-    2: { emoji: '🥈', text: '2nd Place!' },
-    3: { emoji: '🥉', text: '3rd Place!' }
-  };
+    socket.on('round:started', handleRoundStarted);
+    return () => {
+      socket.off('round:started', handleRoundStarted);
+    };
+  }, [socket, gameCode]);
 
   return (
     <div className={styles.summaryScreen}>
@@ -75,29 +54,42 @@ export default function RoundSummaryScreen({ playerName, onNextRound, onBack }: 
 
         <div className={styles.header}>
           <div className={styles.placementBadge}>
-            <span className={styles.placementEmoji}>{placementLabels[roundStats.placement].emoji}</span>
+            <span className={styles.placementEmoji}>{isWinner ? '🏆' : '🎉'}</span>
           </div>
-          <h1 className={styles.title}>{placementLabels[roundStats.placement].text}</h1>
-          <p className={styles.player}>{playerName}</p>
+          <h1 className={styles.title}>{isWinner ? 'Bingo Champion!' : 'Game Complete'}</h1>
+          <p className={styles.player}>{isWinner ? playerName : winnerName ?? 'No winner announced'}</p>
         </div>
 
         <div className={styles.statsCard}>
           <div className={styles.roundPoints}>
-            <span className={styles.label}>Round Points</span>
-            <span className={styles.points}>+{roundStats.roundPoints}</span>
+            <span className={styles.label}>Diamond Payout</span>
+            <span className={styles.points}>{payout} Diamonds</span>
           </div>
         </div>
 
-        <div className={styles.countdown}>
-          <p className={styles.countdownLabel}>Next Round In</p>
-          <div className={styles.countdownNumber} ref={countdownRef}>
-            <span className={styles.number}>{countdown}</span>
-          </div>
+        <div className={styles.total}>
+          <p className={styles.totalLabel}>{isWinner ? 'Celebrate!' : 'Better luck next time'}</p>
+          <p className={styles.totalPoints}>
+            {isWinner
+              ? `You earned ${payout} diamonds.`
+              : winnerName
+                ? `${winnerName} takes home ${payout} diamonds.`
+                : 'The host ended the game without a bingo.'}
+          </p>
         </div>
 
-        <button className={styles.continueButton} onClick={onNextRound}>
+        {!nextRoundReady ? (
+          <p className={styles.countdownLabel}>Waiting for host to start the next game…</p>
+        ) : (
+          <button className={styles.continueButton} onClick={onNextGame}>
+            <span className={styles.buttonGlow}></span>
+            <span className={styles.buttonText}>Play Next Game</span>
+          </button>
+        )}
+
+        <button className={styles.continueButton} onClick={onReturn}>
           <span className={styles.buttonGlow}></span>
-          <span className={styles.buttonText}>Continue Now</span>
+          <span className={styles.buttonText}>Return to Join Screen</span>
         </button>
       </div>
     </div>

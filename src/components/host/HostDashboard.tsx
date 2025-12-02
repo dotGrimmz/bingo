@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import gsap from 'gsap';
 import { QRCodeSVG } from 'qrcode.react';
 import CallBall from '../shared/CallBall';
@@ -15,8 +15,25 @@ interface HostDashboardProps {
 }
 
 interface PlayerInvite {
+  id: string;
   name: string;
   link: string;
+}
+
+type DisplayPlayer = {
+  id: string;
+  name: string;
+  connected: boolean;
+  pending?: boolean;
+  pendingLink?: string;
+  key?: string;
+};
+
+interface PendingPlayer {
+  id: string;
+  name: string;
+  link: string;
+  key: string;
 }
 
 const currencyFormatter = new Intl.NumberFormat('en-US', {
@@ -26,6 +43,14 @@ const currencyFormatter = new Intl.NumberFormat('en-US', {
 });
 
 const formatCurrency = (value: number) => currencyFormatter.format(Number.isFinite(value) ? value : 0);
+const getPendingStorageKey = (gameCode: string) => `host-pending-players:${gameCode}`;
+const normalizeName = (value: string) => value.trim().toLowerCase();
+const generateInviteId = () => {
+  if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
+    return crypto.randomUUID();
+  }
+  return `invite-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+};
 
 export default function HostDashboard({ onBack }: HostDashboardProps) {
   const socket = useSocket();
@@ -34,7 +59,7 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   const [currentCall, setCurrentCall] = useState<{ letter: string; number: number } | null>(null);
   const [callHistory, setCallHistory] = useState<Array<{ letter: string; number: number }>>([]);
   const [winners, setWinners] = useState<Array<{ place: number; name: string }>>([]);
-  const [players, setPlayers] = useState<Array<{ id: string; name: string; connected: boolean }>>([]);
+  const [players, setPlayers] = useState<DisplayPlayer[]>([]);
   const [isCreatingGame, setIsCreatingGame] = useState(false);
   const [isStartingRound, setIsStartingRound] = useState(false);
   const [isCallingNumber, setIsCallingNumber] = useState(false);
@@ -47,7 +72,8 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   const pendingPayoutRef = useRef<number | null>(null);
   const [inviteName, setInviteName] = useState('');
   const [issuedInvite, setIssuedInvite] = useState<PlayerInvite | null>(null);
-  const playersRef = useRef<Array<{ id: string; name: string; connected: boolean }>>([]);
+  const [pendingPlayers, setPendingPlayers] = useState<PendingPlayer[]>([]);
+  const playersRef = useRef<DisplayPlayer[]>([]);
 
   const callBallRef = useRef<HTMLDivElement>(null);
   const qrModalRef = useRef<HTMLDivElement>(null);
@@ -63,6 +89,7 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
     if (!gameCode) {
       setInviteName('');
       setIssuedInvite(null);
+      setPendingPlayers([]);
       return;
     }
     setIssuedInvite((prev) =>
@@ -73,6 +100,27 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
           }
         : null
     );
+    if (typeof window !== 'undefined') {
+      const stored = localStorage.getItem(getPendingStorageKey(gameCode));
+      if (stored) {
+        try {
+          const parsed: PendingPlayer[] = JSON.parse(stored);
+          setPendingPlayers(
+            parsed.map((pending) => ({
+              ...pending,
+              key: pending.key ?? normalizeName(pending.name),
+              link:
+                pending.link ??
+                `${window.location.origin}/player?join=${gameCode}&player=${encodeURIComponent(pending.name)}`
+            }))
+          );
+        } catch {
+          setPendingPlayers([]);
+        }
+      } else {
+        setPendingPlayers([]);
+      }
+    }
   }, [gameCode]);
 
   useEffect(() => {
@@ -86,6 +134,12 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
       console.log('[Host] QR modal opened', { joinUrl });
     }
   }, [showQR]);
+  useEffect(() => {
+    if (!gameCode || typeof window === 'undefined') {
+      return;
+    }
+    localStorage.setItem(getPendingStorageKey(gameCode), JSON.stringify(pendingPlayers));
+  }, [pendingPlayers, gameCode]);
 
   useEffect(() => {
     console.log('[Host] Host dashboard mounted', {
@@ -209,10 +263,21 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
     const normalizedPlayers = state.players.map((player) => ({
       id: player.id,
       name: player.name,
-      connected: player.status === 'connected'
+      connected: player.status === 'connected',
+      key: normalizeName(player.name)
     }));
-    setPlayers(normalizedPlayers);
-    playersRef.current = normalizedPlayers;
+    const uniquePlayersMap = new Map<string, DisplayPlayer>();
+    normalizedPlayers.forEach((player) => {
+      const key = player.key ?? normalizeName(player.name);
+      if (!uniquePlayersMap.has(key)) {
+        uniquePlayersMap.set(key, player);
+      }
+    });
+    const dedupedPlayers = Array.from(uniquePlayersMap.values());
+    setPlayers(dedupedPlayers);
+    playersRef.current = dedupedPlayers;
+    const connectedKeys = new Set(dedupedPlayers.map((player) => player.key ?? normalizeName(player.name)));
+    setPendingPlayers((prev) => prev.filter((pendingPlayer) => !connectedKeys.has(pendingPlayer.key)));
 
     if (state.round?.calls?.length) {
       setCallHistory(state.round.calls);
@@ -339,8 +404,16 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
       toast.error('Enter a player name');
       return;
     }
+    const inviteId = generateInviteId();
+    const inviteKey = normalizeName(normalizedName);
     const link = `${window.location.origin}/player?join=${gameCode}&player=${encodeURIComponent(normalizedName)}`;
-    setIssuedInvite({ name: normalizedName, link });
+    setIssuedInvite({ id: inviteId, name: normalizedName, link });
+    setPendingPlayers((prev) => {
+      if (prev.some((player) => player.key === inviteKey)) {
+        return prev;
+      }
+      return [...prev, { id: inviteId, name: normalizedName, link, key: inviteKey }];
+    });
     toast.success('Invite ready', {
       description: `Share with ${normalizedName}`
     });
@@ -352,10 +425,34 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
     toast.success('Invite link copied');
   };
 
+  const copyPendingInviteLink = (link?: string, name?: string) => {
+    if (!link) return;
+    navigator.clipboard.writeText(link);
+    toast.success('Invite link copied', {
+      description: name ? `Link for ${name}` : undefined
+    });
+  };
+
   const copyInviteCode = () => {
     if (!gameCode) return;
     navigator.clipboard.writeText(gameCode);
     toast.success('Join code copied');
+  };
+
+  const buildPlayerLink = (name: string) => {
+    if (!gameCode || typeof window === 'undefined') {
+      return null;
+    }
+    return `${window.location.origin}/player?join=${gameCode}&player=${encodeURIComponent(name)}`;
+  };
+
+  const copyPlayerLink = (name: string) => {
+    const link = buildPlayerLink(name);
+    if (!link) return;
+    navigator.clipboard.writeText(link);
+    toast.success('Player link copied', {
+      description: `Link for ${name}`
+    });
   };
 
   const clearIssuedInvite = () => {
@@ -364,7 +461,7 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   };
 
   const roundStatusCopy: Record<typeof roundStatus, string> = {
-    idle: 'Waiting for host to start the classic round',
+    idle: 'Waiting for host to start the classic game',
     active: 'Round in progress',
     complete: 'Round finished'
   };
@@ -372,6 +469,28 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   const hasGame = Boolean(gameCode);
   const activePlayers = players.filter((player) => player.connected).length;
   const autoDrawActive = autoDrawEnabled && roundStatus === 'active';
+  const displayedPlayers = useMemo<DisplayPlayer[]>(() => {
+    const unique = new Map<string, DisplayPlayer>();
+    players.forEach((player) => {
+      const key = player.key ?? normalizeName(player.name);
+      if (!unique.has(key)) {
+        unique.set(key, player);
+      }
+    });
+    pendingPlayers.forEach((pending) => {
+      if (!unique.has(pending.key)) {
+        unique.set(pending.key, {
+          id: `pending-${pending.id}`,
+          name: pending.name,
+          connected: false,
+          pending: true,
+          pendingLink: pending.link,
+          key: pending.key
+        });
+      }
+    });
+    return Array.from(unique.values());
+  }, [players, pendingPlayers]);
 
   useEffect(() => {
     if (!autoDrawActive || !gameCode) return;
@@ -381,6 +500,12 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
     }, 8000);
     return () => clearInterval(interval);
   }, [autoDrawActive, socket, gameCode]);
+
+  useEffect(() => {
+    if (autoDrawEnabled && (roundStatus !== 'active' || winners.length > 0)) {
+      setAutoDrawEnabled(false);
+    }
+  }, [autoDrawEnabled, roundStatus, winners.length]);
 
   useEffect(() => {
     if (currentCall && callBallRef.current) {
@@ -448,7 +573,7 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
                 variant="primary"
                 icon={<CirclePlus size={20} />}
                 onClick={handleCreateGame}
-                disabled={isCreatingGame || Boolean(gameCode)}
+                disabled={isCreatingGame || (gameCode && roundStatus !== 'complete')}
               >
                 Create Game
               </ActionButton>
@@ -464,7 +589,7 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
                 variant="primary"
                 icon={<SkipForward size={20} />}
                 onClick={handleNextCall}
-                disabled={!hasGame || roundStatus !== 'active' || isCallingNumber}
+                disabled={!hasGame || roundStatus !== 'active' || isCallingNumber || winners.length > 0}
               >
                 Next Call
               </ActionButton>
@@ -474,14 +599,14 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
                 onClick={handleEndRound}
                 disabled={!hasGame || roundStatus !== 'active'}
               >
-                End Round
+                End Game
               </ActionButton>
               <ActionButton
                 variant="secondary"
                 icon={<Zap size={20} />}
                 onClick={() => setAutoDrawEnabled((prev) => !prev)}
                 active={autoDrawEnabled}
-                disabled={roundStatus !== 'active'}
+                disabled={roundStatus !== 'active' || winners.length > 0}
               >
                 Auto Draw {autoDrawEnabled ? 'ON' : 'OFF'}
               </ActionButton>
@@ -618,19 +743,42 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
             ) : (
               <div className={styles.emptyState}>
                 <p>No winners yet</p>
-                <span className={styles.emptyHint}>First player to call bingo ends the round</span>
+                <span className={styles.emptyHint}>First player to call bingo ends the game</span>
               </div>
             )}
           </div>
 
           <div className={styles.playerList}>
-            <h2 className={styles.sectionTitle}>Players ({players.length})</h2>
-            {players.length > 0 ? (
+            <h2 className={styles.sectionTitle}>Players ({displayedPlayers.length})</h2>
+            {displayedPlayers.length > 0 ? (
               <div className={styles.players}>
-                {players.map((player) => (
+                {displayedPlayers.map((player) => (
                   <div key={player.id} className={styles.playerItem}>
-                    <div className={`${styles.statusDot} ${player.connected ? styles.connected : styles.disconnected}`} />
+                    <div
+                      className={`${styles.statusDot} ${
+                        player.pending ? styles.pending : player.connected ? styles.connected : styles.disconnected
+                      }`}
+                    />
                     <span className={styles.playerName}>{player.name}</span>
+                    <div className={styles.playerActions}>
+                      {player.pending && (
+                        <span className={styles.pendingBadge}>Invited</span>
+                      )}
+                      <button
+                        type="button"
+                        className={styles.playerCopyButton}
+                        onClick={() => {
+                          if (player.pending && player.pendingLink) {
+                            copyPendingInviteLink(player.pendingLink, player.name);
+                          } else {
+                            copyPlayerLink(player.name);
+                          }
+                        }}
+                        title="Copy player link"
+                      >
+                        <Copy size={14} />
+                      </button>
+                    </div>
                   </div>
                 ))}
               </div>

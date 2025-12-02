@@ -7,6 +7,7 @@ interface BingoCardProps {
   onTileClick?: (row: number, col: number) => void;
   cardNumber?: number;
   totalCards?: number;
+  highlightedNumbers?: Set<number>;
 }
 
 export default function BingoCard({ 
@@ -14,7 +15,8 @@ export default function BingoCard({
   markedTiles, 
   onTileClick,
   cardNumber = 1,
-  totalCards = 1
+  totalCards = 1,
+  highlightedNumbers
 }: BingoCardProps) {
   const letters = ['B', 'I', 'N', 'G', 'O'];
 
@@ -43,6 +45,11 @@ export default function BingoCard({
                   key={`${rowIndex}-${colIndex}`}
                   number={number}
                   marked={markedTiles[rowIndex][colIndex]}
+                  highlighted={
+                    typeof number === 'number' &&
+                    highlightedNumbers?.has(number) &&
+                    !markedTiles[rowIndex][colIndex]
+                  }
                   onClick={() => onTileClick?.(rowIndex, colIndex)}
                 />
               ))}

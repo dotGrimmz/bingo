@@ -69,6 +69,14 @@
   box-shadow: 0 0 15px rgba(78, 201, 255, 0.6);
 }
 
+.highlighted:not(.marked) {
+  background: rgba(78, 201, 255, 0.15);
+}
+
+.highlighted:not(.marked) .number {
+  color: #4EC9FF;
+}
+
 /* Bonus achieved */
 .bonusAchieved {
   overflow: visible;
