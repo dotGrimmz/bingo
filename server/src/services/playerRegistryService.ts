@@ -85,6 +85,18 @@ export class PlayerRegistryService {
     return profile;
   }
 
+  getWinsForName(name: string): number {
+    if (!name.trim()) {
+      return 0;
+    }
+    const normalized = normalize(name);
+    const existingId = this.lookup.get(normalized);
+    if (!existingId) {
+      return 0;
+    }
+    return this.players.get(existingId)?.totalWins ?? 0;
+  }
+
   private storeProfile(profile: PlayerProfile) {
     this.players.set(profile.id, profile);
     this.lookup.set(normalize(profile.name), profile.id);

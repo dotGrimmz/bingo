@@ -14,6 +14,7 @@ import { Toaster } from './components/ui/sonner';
 import type { ClassicGameSummary, PlayerCardPayload } from './types/game';
 
 const ADMIN_AUTH_KEY = 'admin-authenticated';
+const PLAYER_LAST_NAME_KEY = 'player-last-name';
 
 type View = 'select' | 'player-join' | 'player-game' | 'player-summary' | 'admin-signin' | 'host' | 'tv';
 type PlayerStage = 'join' | 'game' | 'summary';
@@ -51,13 +52,17 @@ export default function App() {
 
   useEffect(() => {
     if (!session) return;
+    const params = new URLSearchParams(location.search);
+    if (params.get('join')) {
+      return;
+    }
     setPlayerName(session.playerName);
     setGameCode(session.gameCode);
     setPlayerId(session.playerId);
     setPlayerCard(session.card);
     setPlayerStage('game');
     setHomeView('player-game');
-  }, [session]);
+  }, [session, location.search]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -82,6 +87,17 @@ export default function App() {
       navigate(`/player${location.search}`);
     }
   }, [location, navigate]);
+
+  useEffect(() => {
+    const params = new URLSearchParams(location.search);
+    if (!params.get('join') || params.get('player')) {
+      return;
+    }
+    if (!session?.playerName || typeof window === 'undefined') {
+      return;
+    }
+    localStorage.setItem(PLAYER_LAST_NAME_KEY, session.playerName);
+  }, [location.search, session]);
 
   const handleJoinGame = (name: string, code: string, id: string, card: PlayerCardPayload | null) => {
     setPlayerName(name);
