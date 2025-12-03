@@ -52,45 +52,55 @@ export default function RoundSummaryScreen({ playerName, summary, gameCode, onRe
           <ArrowLeft size={20} />
         </button>
 
-        <div className={styles.header}>
-          <div className={styles.placementBadge}>
-            <span className={styles.placementEmoji}>{isWinner ? '🏆' : '🎉'}</span>
+        <div className={styles.resultCard}>
+          <div className={styles.resultHeader}>
+            <div className={styles.badgeRing}>
+              <span className={styles.badgeIcon}>{isWinner ? '🏆' : '🎯'}</span>
+            </div>
+            <div>
+              <p className={styles.resultLabel}>{isWinner ? 'Champion' : 'Game Complete'}</p>
+              <h1 className={styles.resultTitle}>{isWinner ? 'You called Bingo!' : 'Thanks for playing'}</h1>
+              <p className={styles.resultSubtitle}>
+                {isWinner ? 'Enjoy the spotlight.' : 'Another card is just a tap away.'}
+              </p>
+            </div>
           </div>
-          <h1 className={styles.title}>{isWinner ? 'Bingo Champion!' : 'Game Complete'}</h1>
-          <p className={styles.player}>{isWinner ? playerName : winnerName ?? 'No winner announced'}</p>
-        </div>
 
-        <div className={styles.statsCard}>
-          <div className={styles.roundPoints}>
-            <span className={styles.label}>Diamond Payout</span>
-            <span className={styles.points}>{payout} Diamonds</span>
+          <div className={styles.summaryGrid}>
+            <div className={styles.summaryTile}>
+              <p className={styles.tileLabel}>Diamond Payout</p>
+              <p className={styles.tileValue}>{payout}</p>
+            </div>
+            <div className={styles.summaryTile}>
+              <p className={styles.tileLabel}>Winner</p>
+              <p className={styles.tileValue}>{isWinner ? playerName : winnerName ?? 'Pending'}</p>
+            </div>
           </div>
-        </div>
 
-        <div className={styles.total}>
-          <p className={styles.totalLabel}>{isWinner ? 'Celebrate!' : 'Better luck next time'}</p>
-          <p className={styles.totalPoints}>
+          <div className={styles.resultNote}>
             {isWinner
-              ? `You earned ${payout} diamonds.`
+              ? 'Your card locked and the host confirmed your bingo. Sit tight for the next round.'
               : winnerName
-                ? `${winnerName} takes home ${payout} diamonds.`
-                : 'The host ended the game without a bingo.'}
-          </p>
+                ? `${winnerName} pocketed the prize. You’ll be back on the board soon.`
+                : 'Host closed the game without a winner. Watch for the reboot.'}
+          </div>
         </div>
 
-        {!nextRoundReady ? (
-          <p className={styles.countdownLabel}>Waiting for host to start the next game…</p>
-        ) : (
-          <button className={styles.continueButton} onClick={onNextGame}>
-            <span className={styles.buttonGlow}></span>
-            <span className={styles.buttonText}>Play Next Game</span>
+        <div className={styles.actions}>
+          {!nextRoundReady ? (
+            <div className={styles.nextHint}>
+              Waiting for host to start the next game…
+            </div>
+          ) : (
+            <button className={styles.ctaButton} onClick={onNextGame}>
+              <span className={styles.buttonGlow}></span>
+              <span className={styles.buttonText}>Play Next Game</span>
+            </button>
+          )}
+          <button className={styles.secondaryButton} onClick={onReturn}>
+            Return to Join Screen
           </button>
-        )}
-
-        <button className={styles.continueButton} onClick={onReturn}>
-          <span className={styles.buttonGlow}></span>
-          <span className={styles.buttonText}>Return to Join Screen</span>
-        </button>
+        </div>
       </div>
     </div>
   );

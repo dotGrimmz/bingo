@@ -4,8 +4,10 @@ import http from 'http';
 import { Server } from 'socket.io';
 import { env } from './config';
 import { gameRouter } from './routes/gameRoutes';
+import { playerRouter } from './routes/playerRoutes';
 import { registerSocketHandlers } from './socket';
 import { gameService } from './services/gameService';
+import { playerRegistryService } from './services/playerRegistryService';
 
 const app = express();
 app.use((req, res, next) => {
@@ -26,6 +28,7 @@ app.get('/health', (_req, res) => {
 });
 
 app.use('/api', gameRouter);
+app.use('/api', playerRouter);
 
 app.use((error: Error, _req: express.Request, res: express.Response, _next: express.NextFunction) => {
   res.status(500).json({ message: error.message });
@@ -37,6 +40,8 @@ const io = new Server(server, {
 });
 
 registerSocketHandlers(io);
+
+playerRegistryService.initialize().catch((error) => console.warn('[backend] Failed to initialize player registry', error));
 
 gameService
   .restoreLatestGame()

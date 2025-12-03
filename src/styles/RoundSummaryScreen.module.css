@@ -69,220 +69,160 @@
   font-size: 18px;
 }
 
-.statsCard {
-  background: rgba(11, 30, 45, 0.4);
-  border: 2px solid rgba(78, 201, 255, 0.3);
-  border-radius: 20px;
-  padding: 24px;
-  backdrop-filter: blur(10px);
+/* legacy styles removed */
+
+.resultCard {
+  background: rgba(11, 30, 45, 0.65);
+  border: 1px solid rgba(78, 201, 255, 0.2);
+  border-radius: 28px;
+  padding: 32px;
+  backdrop-filter: blur(16px);
+  box-shadow: 0 30px 60px rgba(0, 0, 0, 0.45);
   display: flex;
   flex-direction: column;
   gap: 24px;
 }
 
-.roundPoints {
+.resultHeader {
   display: flex;
-  justify-content: space-between;
+  gap: 20px;
   align-items: center;
-  padding: 16px;
-  background: rgba(57, 255, 20, 0.1);
-  border: 1px solid rgba(57, 255, 20, 0.3);
-  border-radius: 12px;
 }
 
-.label {
-  color: #F3F8FF;
+.badgeRing {
+  width: 72px;
+  height: 72px;
+  border-radius: 20px;
+  background: radial-gradient(circle, rgba(57, 255, 20, 0.3), rgba(78, 201, 255, 0.12));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 10px 40px rgba(57, 255, 20, 0.4);
+}
+
+.badgeIcon {
+  font-size: 38px;
+}
+
+.resultLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.3em;
+  font-size: 11px;
+  color: rgba(243, 248, 255, 0.6);
+  margin-bottom: 4px;
+}
+
+.resultTitle {
+  font-size: 32px;
+  color: #f3f8ff;
+  margin-bottom: 4px;
+}
+
+.resultSubtitle {
+  color: rgba(243, 248, 255, 0.7);
   font-size: 16px;
 }
 
-.points {
-  color: #39FF14;
-  font-size: 32px;
-  text-shadow: 0 0 15px rgba(57, 255, 20, 0.6);
-}
-
-.bonuses {
-  display: flex;
-  flex-direction: column;
+.summaryGrid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 16px;
 }
 
-.bonusTitle {
-  color: #4EC9FF;
-  font-size: 16px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
+.summaryTile {
+  border-radius: 18px;
+  padding: 16px;
+  background: rgba(10, 10, 10, 0.5);
+  border: 1px solid rgba(78, 201, 255, 0.25);
 }
 
-.bonusGrid {
+.summaryTile:first-child {
+  background: rgba(57, 255, 20, 0.08);
+  border-color: rgba(57, 255, 20, 0.4);
+}
+
+.tileLabel {
+  text-transform: uppercase;
+  letter-spacing: 0.15em;
+  font-size: 11px;
+  color: rgba(243, 248, 255, 0.5);
+  margin-bottom: 8px;
+}
+
+.tileValue {
+  font-size: 28px;
+  color: #f3f8ff;
+}
+
+.resultNote {
+  color: rgba(243, 248, 255, 0.72);
+  line-height: 1.5;
+}
+
+.actions {
   display: flex;
   flex-direction: column;
   gap: 12px;
 }
 
-.bonusItem {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 12px;
-  background: rgba(10, 10, 10, 0.4);
-  border: 2px solid rgba(78, 201, 255, 0.2);
-  border-radius: 12px;
-  position: relative;
-  overflow: hidden;
-  transition: all 0.3s ease;
-}
-
-.bonusIcon {
-  width: 48px;
-  height: 48px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 8px;
-  background: rgba(78, 201, 255, 0.1);
-  color: #4EC9FF;
-}
-
-.bonusInfo {
-  flex: 1;
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.bonusName {
-  color: #F3F8FF;
+.ctaButton,
+.secondaryButton {
+  border-radius: 999px;
+  padding: 16px 18px;
   font-size: 16px;
-}
-
-.bonusPoints {
-  color: #4EC9FF;
-  font-size: 18px;
-}
-
-.achieved {
-  border-color: #39FF14;
-  background: rgba(57, 255, 20, 0.05);
-}
-
-.achieved .bonusIcon {
-  background: rgba(57, 255, 20, 0.2);
-  color: #39FF14;
-}
-
-.achieved .bonusPoints {
-  color: #39FF14;
-}
-
-.achievedGlow {
-  position: absolute;
-  inset: 0;
-  background: radial-gradient(circle, rgba(57, 255, 20, 0.2) 0%, transparent 70%);
-  pointer-events: none;
-  animation: glowPulse 2s ease-in-out infinite;
-}
-
-@keyframes glowPulse {
-  0%, 100% { opacity: 0.6; }
-  50% { opacity: 1; }
-}
-
-.locked {
-  opacity: 0.5;
-}
-
-.total {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 20px 16px;
-  background: rgba(78, 201, 255, 0.1);
-  border: 2px solid #4EC9FF;
-  border-radius: 12px;
-}
-
-.totalLabel {
-  color: #F3F8FF;
-  font-size: 18px;
-}
-
-.totalPoints {
-  color: #4EC9FF;
-  font-size: 36px;
-  text-shadow: 0 0 15px rgba(78, 201, 255, 0.6);
-}
-
-.countdown {
-  text-align: center;
-}
-
-.countdownLabel {
-  color: rgba(243, 248, 255, 0.7);
-  font-size: 14px;
-  text-transform: uppercase;
-  letter-spacing: 1px;
-  margin-bottom: 12px;
-}
-
-.countdownNumber {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 80px;
-  height: 80px;
-  background: rgba(78, 201, 255, 0.1);
-  border: 3px solid #4EC9FF;
-  border-radius: 50%;
-  box-shadow: 0 0 30px rgba(78, 201, 255, 0.4);
-}
-
-.number {
-  color: #4EC9FF;
-  font-size: 40px;
-}
-
-.continueButton {
-  padding: 18px 32px;
-  background: rgba(57, 255, 20, 0.1);
-  border: 2px solid #39FF14;
-  border-radius: 16px;
+  font-weight: 600;
+  border: none;
   cursor: pointer;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.ctaButton {
+  background: linear-gradient(135deg, #39FF14, #4EC9FF);
+  color: #0A0A0A;
   position: relative;
   overflow: hidden;
-  transition: all 0.3s ease;
 }
 
-.continueButton:hover {
-  background: #39FF14;
-  transform: translateY(-2px);
-  box-shadow: 0 8px 30px rgba(57, 255, 20, 0.6);
+.secondaryButton {
+  background: transparent;
+  border: 1px solid rgba(243, 248, 255, 0.2);
+  color: rgba(243, 248, 255, 0.9);
 }
 
-.continueButton:hover .buttonText {
-  color: #0A0A0A;
+.ctaButton:hover,
+.secondaryButton:hover {
+  transform: translateY(-1px);
+}
+
+.nextHint {
+  text-align: center;
+  color: rgba(243, 248, 255, 0.6);
+  font-size: 14px;
+  padding: 12px;
+  border-radius: 12px;
+  border: 1px dashed rgba(243, 248, 255, 0.25);
+  background: rgba(10, 10, 10, 0.4);
 }
 
 .buttonGlow {
   position: absolute;
-  inset: -4px;
-  background: linear-gradient(135deg, #39FF14, #00FF80);
+  inset: 0;
+  background: linear-gradient(135deg, rgba(57, 255, 20, 0.6), rgba(78, 201, 255, 0.6));
   filter: blur(12px);
   opacity: 0;
-  z-index: 0;
   transition: opacity 0.3s ease;
 }
 
-.continueButton:hover .buttonGlow {
-  opacity: 0.7;
+.ctaButton .buttonGlow {
+  position: absolute;
+  inset: -10px;
+}
+
+.ctaButton:hover .buttonGlow {
+  opacity: 0.8;
 }
 
 .buttonText {
   position: relative;
   z-index: 1;
-  color: #39FF14;
-  font-size: 18px;
-  letter-spacing: 1px;
-  text-transform: uppercase;
-  transition: color 0.3s ease;
 }

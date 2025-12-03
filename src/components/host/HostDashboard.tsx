@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import gsap from 'gsap';
 import { QRCodeSVG } from 'qrcode.react';
 import CallBall from '../shared/CallBall';
@@ -6,8 +6,8 @@ import ActionButton from '../shared/ActionButton';
 import styles from '../../styles/HostDashboard.module.css';
 import { Copy, Play, SkipForward, ArrowLeft, CirclePlus, StopCircle, Zap } from 'lucide-react';
 import { toast } from 'sonner';
-import { createGame, getGameState } from '../../lib/apiClient';
-import type { GameStateResponse, BingoCallResponse } from '../../lib/apiClient';
+import { createGame, getGameState, getRegistryPlayers, createRegistryPlayer } from '../../lib/apiClient';
+import type { GameStateResponse, BingoCallResponse, PlayerRegistryProfile } from '../../lib/apiClient';
 import { useSocket } from '../../context/SocketContext';
 
 interface HostDashboardProps {
@@ -74,6 +74,9 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   const [issuedInvite, setIssuedInvite] = useState<PlayerInvite | null>(null);
   const [pendingPlayers, setPendingPlayers] = useState<PendingPlayer[]>([]);
   const playersRef = useRef<DisplayPlayer[]>([]);
+  const [registryPlayers, setRegistryPlayers] = useState<PlayerRegistryProfile[]>([]);
+  const [isLoadingRegistry, setIsLoadingRegistry] = useState(false);
+  const [newRegistryName, setNewRegistryName] = useState('');
 
   const callBallRef = useRef<HTMLDivElement>(null);
   const qrModalRef = useRef<HTMLDivElement>(null);
@@ -84,6 +87,23 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   useEffect(() => {
     playersRef.current = players;
   }, [players]);
+
+  const loadRegistryPlayers = useCallback(() => {
+    setIsLoadingRegistry(true);
+    getRegistryPlayers()
+      .then((players) => {
+        setRegistryPlayers(players);
+      })
+      .catch((error) => {
+        console.warn('[Host] Failed to load registry players', error);
+        toast.error('Unable to load saved players');
+      })
+      .finally(() => setIsLoadingRegistry(false));
+  }, []);
+
+  useEffect(() => {
+    loadRegistryPlayers();
+  }, [loadRegistryPlayers]);
 
   useEffect(() => {
     if (!gameCode) {
@@ -439,6 +459,34 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
     toast.success('Join code copied');
   };
 
+  const handleRegistrySelect = (playerId: string) => {
+    if (!playerId) return;
+    const selected = registryPlayers.find((player) => player.id === playerId);
+    if (selected) {
+      setInviteName(selected.name);
+    }
+  };
+
+  const handleRegistryAdd = async () => {
+    if (!newRegistryName.trim()) {
+      toast.error('Enter a player name to save');
+      return;
+    }
+    try {
+      const profile = await createRegistryPlayer(newRegistryName.trim());
+      setRegistryPlayers((prev) => {
+        if (prev.some((player) => player.id === profile.id)) {
+          return prev;
+        }
+        return [...prev, profile].sort((a, b) => b.totalWins - a.totalWins || a.name.localeCompare(b.name));
+      });
+      toast.success('Player saved', { description: profile.name });
+      setNewRegistryName('');
+    } catch (error) {
+      toast.error((error as Error).message ?? 'Unable to save player');
+    }
+  };
+
   const buildPlayerLink = (name: string) => {
     if (!gameCode || typeof window === 'undefined') {
       return null;
@@ -469,6 +517,7 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   const hasGame = Boolean(gameCode);
   const activePlayers = players.filter((player) => player.connected).length;
   const autoDrawActive = autoDrawEnabled && roundStatus === 'active';
+  const leaderboard = useMemo(() => registryPlayers.slice(0, 5), [registryPlayers]);
   const displayedPlayers = useMemo<DisplayPlayer[]>(() => {
     const unique = new Map<string, DisplayPlayer>();
     players.forEach((player) => {
@@ -687,6 +736,37 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
                   </button>
                 )}
               </div>
+              <div className={styles.registrySelector}>
+                <label>Returning Players</label>
+                <div className={styles.registryControls}>
+                  <select
+                    disabled={registryPlayers.length === 0 || isLoadingRegistry}
+                    onChange={(e) => handleRegistrySelect(e.target.value)}
+                    value=""
+                  >
+                    <option value="">Select saved player</option>
+                    {registryPlayers.map((player) => (
+                      <option key={player.id} value={player.id}>
+                        {player.name} ({player.totalWins} wins)
+                      </option>
+                    ))}
+                  </select>
+                  <button type="button" onClick={loadRegistryPlayers} disabled={isLoadingRegistry}>
+                    Refresh
+                  </button>
+                </div>
+                <div className={styles.registryAddRow}>
+                  <input
+                    type="text"
+                    placeholder="Add player to registry"
+                    value={newRegistryName}
+                    onChange={(e) => setNewRegistryName(e.target.value)}
+                  />
+                  <button type="button" onClick={handleRegistryAdd} disabled={!newRegistryName.trim()}>
+                    Save
+                  </button>
+                </div>
+              </div>
               <div className={styles.inviteForm}>
                 <input
                   type="text"
@@ -788,6 +868,24 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
                 <span className={styles.emptyHint}>Share the join link to bring players in</span>
               </div>
             )}
+            <div className={styles.leaderboard}>
+              <h3 className={styles.leaderboardTitle}>Top Winners</h3>
+              {leaderboard.length > 0 ? (
+                <ul>
+                  {leaderboard.map((profile, index) => (
+                    <li key={profile.id}>
+                      <span className={styles.leaderboardRank}>{index + 1}</span>
+                      <div className={styles.leaderboardInfo}>
+                        <span className={styles.leaderboardName}>{profile.name}</span>
+                        <span className={styles.leaderboardMeta}>{profile.totalWins} wins</span>
+                      </div>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className={styles.emptyLeaderboard}>No returning players yet</p>
+              )}
+            </div>
           </div>
         </div>
 

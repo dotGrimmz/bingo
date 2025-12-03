@@ -45,6 +45,13 @@ export interface WinnerSummary {
   placement: 1 | 2 | 3;
 }
 
+export interface PlayerRegistryProfile {
+  id: string;
+  name: string;
+  totalWins: number;
+  lastPlayed: number;
+}
+
 export interface GameStateResponse {
   code: string;
   mode: "classic";
@@ -92,4 +99,12 @@ export function finishRound(code: string) {
 
 export function updateGamePayout(code: string, amount: number) {
   return postJson<{ payout: number }>(`${API_BASE_URL}/games/${code}/payout`, { amount });
+}
+
+export function getRegistryPlayers() {
+  return request<PlayerRegistryProfile[]>(`${API_BASE_URL}/players`);
+}
+
+export function createRegistryPlayer(name: string) {
+  return postJson<PlayerRegistryProfile>(`${API_BASE_URL}/players`, { name });
 }

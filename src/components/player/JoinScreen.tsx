@@ -2,9 +2,12 @@ import { useState, useEffect, useRef } from 'react';
 import gsap from 'gsap';
 import styles from '../../styles/JoinScreen.module.css';
 import { ArrowLeft } from 'lucide-react';
-import { getGameState } from '../../lib/apiClient';
+import { getGameState, getRegistryPlayers } from '../../lib/apiClient';
+import type { PlayerRegistryProfile } from '../../lib/apiClient';
 import { useSocket } from '../../context/SocketContext';
 import type { PlayerCardPayload } from '../../types/game';
+
+const LAST_PLAYER_NAME_KEY = 'player-last-name';
 
 interface JoinScreenProps {
   onJoin: (name: string, code: string, playerId: string, card: PlayerCardPayload | null) => void;
@@ -25,6 +28,8 @@ export default function JoinScreen({ onJoin, onBack }: JoinScreenProps) {
   const [gameCode, setGameCode] = useState('');
   const [isValidating, setIsValidating] = useState(false);
   const [validationError, setValidationError] = useState('');
+  const [registryPlayers, setRegistryPlayers] = useState<PlayerRegistryProfile[]>([]);
+  const [isLoadingRegistry, setIsLoadingRegistry] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
   const sparklesRef = useRef<HTMLDivElement>(null);
   const socket = useSocket();
@@ -64,10 +69,27 @@ export default function JoinScreen({ onJoin, onBack }: JoinScreenProps) {
     }
     if (nameParam) {
       setDisplayName(nameParam.slice(0, 20));
+    } else if (typeof window !== 'undefined') {
+      const storedName = localStorage.getItem(LAST_PLAYER_NAME_KEY);
+      if (storedName) {
+        setDisplayName(storedName.slice(0, 20));
+      }
     }
   }, []);
 
-  const handleSubmit = async (e: React.FormEvent) => {
+  useEffect(() => {
+    setIsLoadingRegistry(true);
+    getRegistryPlayers()
+      .then((players) => setRegistryPlayers(players))
+      .catch(() => {
+        setRegistryPlayers([]);
+      })
+      .finally(() => setIsLoadingRegistry(false));
+  }, []);
+
+const LAST_PLAYER_NAME_KEY = 'player-last-name';
+
+const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!displayName.trim() || !gameCode.trim()) return;
 
@@ -85,6 +107,13 @@ export default function JoinScreen({ onJoin, onBack }: JoinScreenProps) {
         socket.emit('player:join', { gameCode: joinCode, playerName: displayName.trim() }, (response: PlayerJoinResponse) => {
           if (response?.ok && response.player) {
             onJoin(displayName.trim(), joinCode, response.player.id, response.player.card ?? null);
+            if (typeof window !== 'undefined') {
+              const normalized = displayName.trim();
+              const existing = localStorage.getItem(LAST_PLAYER_NAME_KEY);
+              if (normalized && existing !== normalized) {
+                localStorage.setItem(LAST_PLAYER_NAME_KEY, normalized);
+              }
+            }
             resolve();
           } else {
             reject(new Error(response?.message ?? 'Unable to join game.'));
@@ -146,6 +175,31 @@ export default function JoinScreen({ onJoin, onBack }: JoinScreenProps) {
               className={styles.input}
               maxLength={20}
             />
+            {registryPlayers.length > 0 && (
+              <div className={styles.returningGroup}>
+                <label className={styles.secondaryLabel}>Returning players</label>
+                <select
+                  className={styles.dropdown}
+                  disabled={isLoadingRegistry}
+                  onChange={(e) => {
+                    if (!e.target.value) return;
+                    const player = registryPlayers.find((profile) => profile.id === e.target.value);
+                    if (player) {
+                      setDisplayName(player.name);
+                    }
+                    e.target.value = '';
+                  }}
+                  defaultValue=""
+                >
+                  <option value="">Select saved name</option>
+                  {registryPlayers.map((player) => (
+                    <option key={player.id} value={player.id}>
+                      {player.name} ({player.totalWins} wins)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
           </div>
 
           {validationError && (

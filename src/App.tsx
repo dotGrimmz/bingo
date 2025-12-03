@@ -8,6 +8,7 @@ import AdminSignIn from './components/admin/AdminSignIn';
 import TVDisplay from './components/tv/TVDisplay';
 import styles from './styles/App.module.css';
 import { useAnonymousAuth } from './hooks/useAnonymousAuth';
+import { usePersistentPlayer } from './hooks/usePersistentPlayer';
 import { SocketProvider } from './context/SocketContext';
 import { Toaster } from './components/ui/sonner';
 import type { ClassicGameSummary, PlayerCardPayload } from './types/game';
@@ -21,6 +22,7 @@ export default function App() {
   const { user, status, error } = useAnonymousAuth();
   const navigate = useNavigate();
   const location = useLocation();
+  const { session, saveSession, clearSession } = usePersistentPlayer();
   const goHome = () => {
     setHomeView('select');
     navigate('/');
@@ -39,6 +41,23 @@ export default function App() {
       console.log('[App] Authenticated user ready', { uid: user.uid, view: homeView });
     }
   }, [user, homeView]);
+
+  useEffect(() => {
+    if (location.pathname === '/') {
+      setHomeView('select');
+      setPlayerStage('join');
+    }
+  }, [location.pathname]);
+
+  useEffect(() => {
+    if (!session) return;
+    setPlayerName(session.playerName);
+    setGameCode(session.gameCode);
+    setPlayerId(session.playerId);
+    setPlayerCard(session.card);
+    setPlayerStage('game');
+    setHomeView('player-game');
+  }, [session]);
 
   useEffect(() => {
     if (typeof window === 'undefined') {
@@ -69,6 +88,7 @@ export default function App() {
     setGameCode(code);
     setPlayerId(id);
     setPlayerCard(card);
+    saveSession({ playerName: name, gameCode: code, playerId: id, card });
     setGameSummary(null);
     setPlayerStage('game');
     setHomeView('player-game');
@@ -82,6 +102,7 @@ export default function App() {
   };
 
   const handleReturnToJoin = () => {
+    clearSession();
     setPlayerStage('join');
     setHomeView('player-join');
     setPlayerId(null);
@@ -108,6 +129,7 @@ export default function App() {
   };
 
   const handleBackToSelect = () => {
+    clearSession();
     setPlayerStage('join');
     setPlayerId(null);
     setPlayerCard(null);

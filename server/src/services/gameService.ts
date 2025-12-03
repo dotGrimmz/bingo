@@ -10,6 +10,7 @@ import {
   Winner
 } from '../types';
 import { firestore } from '../firebase';
+import { playerRegistryService } from './playerRegistryService';
 
 const LETTER_BUCKETS = [
   { letter: 'B' as const, min: 1, max: 15 },
@@ -148,6 +149,9 @@ export class GameService {
     round.winners.push(winner);
     this.persist(this.savePlayer(game.code, player));
     this.persist(this.saveRound(game.code, round));
+    playerRegistryService.recordWin(player.name).catch((error) => {
+      console.warn('[GameService] Failed to record win in registry', error);
+    });
     return winner;
   }
 
