@@ -73,6 +73,34 @@ export default function TVDisplay({ onBack }: TVDisplayProps) {
     }
   }, [requiresPassword, adminPassword]);
 
+  const connectedPlayers = players.filter((player) => player.status === 'connected');
+  const winnerIds = new Set(winners.map((winner) => winner.id));
+  const showPostRoundOverlay =
+    isAuthorized && Boolean(activeGameCode) && (gameState === 'complete' || roundStatus === 'complete');
+  const showPreGameBanner =
+    isAuthorized &&
+    Boolean(activeGameCode) &&
+    !showPostRoundOverlay &&
+    (gameState === 'idle' || roundStatus === 'idle' || roundStatus === 'pending');
+  const statusLabel = (() => {
+    if (!activeGameCode) return 'Not connected';
+    if (roundStatus === 'active' || gameState === 'active') return 'Live now';
+    if (showPostRoundOverlay) return 'Round complete';
+    if (roundStatus === 'pending') return 'Starting soon';
+    return 'Lobby';
+  })();
+  const stateBadgeClass = `${styles.stateBadge} ${
+    statusLabel === 'Live now'
+      ? styles.stateLive
+      : showPostRoundOverlay
+      ? styles.stateComplete
+      : styles.stateIdle
+  }`;
+  const topWinner = lastRoundWinners.find((winner) => winner.place === 1) ?? lastRoundWinners[0];
+  const runnerUps = topWinner ? lastRoundWinners.filter((winner) => winner.id !== topWinner.id) : [];
+  const shouldShowOverlay = showPostRoundOverlay && !overlayDismissed;
+  const showWinnerCelebration = Boolean(topWinner) && shouldShowOverlay;
+
   useEffect(() => {
     if (!backgroundAnimation.current) {
       return;
@@ -265,34 +293,6 @@ export default function TVDisplay({ onBack }: TVDisplayProps) {
       setPasswordError('Incorrect password. Try again.');
     }
   };
-
-  const connectedPlayers = players.filter((player) => player.status === 'connected');
-  const winnerIds = new Set(winners.map((winner) => winner.id));
-  const showPostRoundOverlay =
-    isAuthorized && Boolean(activeGameCode) && (gameState === 'complete' || roundStatus === 'complete');
-  const showPreGameBanner =
-    isAuthorized &&
-    Boolean(activeGameCode) &&
-    !showPostRoundOverlay &&
-    (gameState === 'idle' || roundStatus === 'idle' || roundStatus === 'pending');
-  const statusLabel = (() => {
-    if (!activeGameCode) return 'Not connected';
-    if (roundStatus === 'active' || gameState === 'active') return 'Live now';
-    if (showPostRoundOverlay) return 'Round complete';
-    if (roundStatus === 'pending') return 'Starting soon';
-    return 'Lobby';
-  })();
-  const stateBadgeClass = `${styles.stateBadge} ${
-    statusLabel === 'Live now'
-      ? styles.stateLive
-      : showPostRoundOverlay
-      ? styles.stateComplete
-      : styles.stateIdle
-  }`;
-  const topWinner = lastRoundWinners.find((winner) => winner.place === 1) ?? lastRoundWinners[0];
-  const runnerUps = topWinner ? lastRoundWinners.filter((winner) => winner.id !== topWinner.id) : [];
-  const shouldShowOverlay = showPostRoundOverlay && !overlayDismissed;
-  const showWinnerCelebration = Boolean(topWinner) && shouldShowOverlay;
 
   useEffect(() => {
     if (!showPostRoundOverlay) {

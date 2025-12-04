@@ -202,6 +202,96 @@
   backdrop-filter: blur(10px);
 }
 
+.recentWinners {
+  background: rgba(11, 30, 45, 0.4);
+  border: 2px solid rgba(78, 201, 255, 0.3);
+  border-radius: 20px;
+  padding: 24px;
+  backdrop-filter: blur(10px);
+}
+
+.recentWinnersList {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.recentWinnerItem {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 12px 16px;
+  background: rgba(10, 10, 10, 0.4);
+  border: 1px solid rgba(78, 201, 255, 0.2);
+  border-radius: 12px;
+}
+
+.recentWinnerName {
+  color: #F3F8FF;
+  font-weight: 600;
+  margin: 0;
+}
+
+.recentWinnerMeta {
+  color: rgba(243, 248, 255, 0.6);
+  font-size: 12px;
+  text-transform: uppercase;
+  letter-spacing: 0.5px;
+}
+
+.recentWinnerTime {
+  color: rgba(243, 248, 255, 0.7);
+  font-size: 12px;
+}
+
+.recentWinnersEmpty {
+  color: rgba(243, 248, 255, 0.7);
+  font-size: 13px;
+  margin: 0;
+}
+
+.recentWinnersPagination {
+  margin-top: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  font-size: 12px;
+  color: rgba(243, 248, 255, 0.8);
+}
+
+.recentWinnerPageButtons {
+  display: flex;
+  gap: 6px;
+  flex: 1;
+  justify-content: center;
+}
+
+.recentWinnersPagination button {
+  background: rgba(78, 201, 255, 0.12);
+  border: 1px solid rgba(78, 201, 255, 0.4);
+  color: #4EC9FF;
+  padding: 6px 12px;
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.recentWinnerPageActive {
+  background: linear-gradient(135deg, #4EC9FF, #39FF14);
+  color: #0a0e27 !important;
+  border-color: transparent !important;
+}
+
+.recentWinnersPagination button:disabled {
+  opacity: 0.4;
+  cursor: not-allowed;
+}
+
+.recentWinnerPageActive:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
 .winnersList {
   display: flex;
   flex-direction: column;
