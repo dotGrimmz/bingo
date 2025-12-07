@@ -9,9 +9,10 @@ import {
   PublicGameState,
   Round,
   Winner
-} from '../types';
-import { firestore } from '../firebase';
-import { playerRegistryService } from './playerRegistryService';
+} from '../types.js';
+import { firestore } from '../firebase.js';
+import { playerRegistryService } from './playerRegistryService.js';
+import type { DocumentData, QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
 const LETTER_BUCKETS = [
   { letter: 'B' as const, min: 1, max: 15 },
@@ -101,7 +102,7 @@ export class GameService {
   callNextNumber(code: string): BingoCall {
     this.requireGame(code);
     const round = this.requireActiveRound(code);
-    const usedNumbers = new Set(round.calls.map((call) => call.number));
+    const usedNumbers = new Set<number>(round.calls.map((call: BingoCall) => call.number));
     const availableNumbers = LETTER_BUCKETS.flatMap(({ min, max }) =>
       Array.from({ length: max - min + 1 }, (_, idx) => min + idx)
     ).filter((num) => !usedNumbers.has(num));
@@ -171,16 +172,18 @@ export class GameService {
   getPublicState(code: string): PublicGameState {
     const game = this.requireGame(code);
     const round = game.activeRoundId
-      ? game.rounds.find((r) => r.id === game.activeRoundId) ?? null
+      ? game.rounds.find((r: Round) => r.id === game.activeRoundId) ?? null
       : null;
-    const calledNumbers = round ? new Set((round.calls ?? []).map((call) => call.number)) : null;
+    const calledNumbers = round
+      ? new Set<number>((round.calls ?? []).map((call: BingoCall) => call.number))
+      : null;
 
     return {
       code: game.code,
       mode: game.mode,
       state: game.state,
       payout: game.payout,
-      players: Array.from(game.players.values()).map((player) => ({
+      players: Array.from<Player>(game.players.values()).map((player) => ({
         id: player.id,
         name: player.name,
         status: player.status,
@@ -260,7 +263,7 @@ export class GameService {
     if (!game.activeRoundId) {
       throw new Error('No active round for this game.');
     }
-    const round = game.rounds.find((r) => r.id === game.activeRoundId);
+    const round = game.rounds.find((r: Round) => r.id === game.activeRoundId);
     if (!round) {
       throw new Error('Active round is missing.');
     }
@@ -521,7 +524,7 @@ export class GameService {
 
     const playersSnap = await gameDoc.ref.collection('players').get();
     const players = new Map<string, Player>();
-    playersSnap.forEach((playerDoc) => {
+    playersSnap.forEach((playerDoc: QueryDocumentSnapshot<DocumentData>) => {
       const playerData = playerDoc.data() as Record<string, unknown>;
       players.set(playerDoc.id, {
         id: String(playerData.id ?? playerDoc.id),
@@ -534,7 +537,7 @@ export class GameService {
     });
 
       const roundsSnap = await gameDoc.ref.collection('rounds').orderBy('sequence').get();
-      const rounds: Round[] = roundsSnap.docs.map((roundDoc) => {
+      const rounds: Round[] = roundsSnap.docs.map((roundDoc: QueryDocumentSnapshot<DocumentData>) => {
         const roundData = roundDoc.data() as Round;
         return {
           ...roundData,

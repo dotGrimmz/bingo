@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import { gameService } from '../services/gameService';
+import { gameService } from '../services/gameService.js';
 export const gameRouter = Router();
 gameRouter.post('/games', async (req, res) => {
     try {

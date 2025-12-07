@@ -1,5 +1,5 @@
 import type { Server } from 'socket.io';
-import { gameService } from './services/gameService';
+import { gameService } from './services/gameService.js';
 
 interface RegisterHostPayload {
   gameCode: string;

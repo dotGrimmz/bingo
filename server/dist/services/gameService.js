@@ -1,6 +1,6 @@
 import { randomUUID } from 'crypto';
-import { firestore } from '../firebase';
-import { playerRegistryService } from './playerRegistryService';
+import { firestore } from '../firebase.js';
+import { playerRegistryService } from './playerRegistryService.js';
 const LETTER_BUCKETS = [
     { letter: 'B', min: 1, max: 15 },
     { letter: 'I', min: 16, max: 30 },
@@ -136,7 +136,9 @@ export class GameService {
         const round = game.activeRoundId
             ? game.rounds.find((r) => r.id === game.activeRoundId) ?? null
             : null;
-        const calledNumbers = round ? new Set((round.calls ?? []).map((call) => call.number)) : null;
+        const calledNumbers = round
+            ? new Set((round.calls ?? []).map((call) => call.number))
+            : null;
         return {
             code: game.code,
             mode: game.mode,

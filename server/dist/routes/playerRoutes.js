@@ -1,6 +1,6 @@
 import { Router } from 'express';
 import { StatusCodes } from 'http-status-codes';
-import { playerRegistryService } from '../services/playerRegistryService';
+import { playerRegistryService } from '../services/playerRegistryService.js';
 export const playerRouter = Router();
 playerRouter.get('/players', (_req, res) => {
     const players = playerRegistryService.list();

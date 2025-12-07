@@ -1,5 +1,5 @@
 import { randomUUID } from 'crypto';
-import { firestore } from '../firebase';
+import { firestore } from '../firebase.js';
 const normalize = (value) => value.trim().toLowerCase();
 export class PlayerRegistryService {
     players = new Map();

@@ -1,4 +1,4 @@
-import { gameService } from './services/gameService';
+import { gameService } from './services/gameService.js';
 export function registerSocketHandlers(io) {
     io.on('connection', (socket) => {
         const logEvent = (event, details) => {

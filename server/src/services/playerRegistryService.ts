@@ -1,5 +1,6 @@
 import { randomUUID } from 'crypto';
-import { firestore } from '../firebase';
+import { firestore } from '../firebase.js';
+import type { DocumentData, QueryDocumentSnapshot } from 'firebase-admin/firestore';
 
 interface PlayerProfile {
   id: string;
@@ -22,7 +23,7 @@ export class PlayerRegistryService {
 
     try {
       const snapshot = await this.collection.get();
-      snapshot.forEach((doc) => {
+      snapshot.forEach((doc: QueryDocumentSnapshot<DocumentData>) => {
         const data = doc.data() as PlayerProfile;
         this.storeProfile({
           id: doc.id,
