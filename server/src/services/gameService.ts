@@ -150,7 +150,7 @@ export class GameService {
     round.winners.push(winner);
     this.persist(this.savePlayer(game.code, player));
     this.persist(this.saveRound(game.code, round));
-    playerRegistryService.recordWin(player.name).catch((error) => {
+    playerRegistryService.recordWin(player.name).catch((error: unknown) => {
       console.warn('[GameService] Failed to record win in registry', error);
     });
     return winner;
@@ -237,7 +237,7 @@ export class GameService {
 
     for (const line of sequences) {
       const totalCells = line.length || 1;
-      const matches = line.reduce((acc, value) => (isMarked(value) ? acc + 1 : acc), 0);
+      const matches = line.reduce<number>((acc, value) => acc + (isMarked(value) ? 1 : 0), 0);
       const completion = matches / totalCells;
       bestLineCompletion = Math.max(bestLineCompletion, completion);
       const missing = totalCells - matches;

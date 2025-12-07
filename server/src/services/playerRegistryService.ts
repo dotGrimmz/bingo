@@ -63,7 +63,7 @@ export class PlayerRegistryService {
     return profile;
   }
 
-  async recordWin(nameOrId: string) {
+  async recordWin(nameOrId: string): Promise<PlayerProfile> {
     const byId = this.players.get(nameOrId);
     if (byId) {
       byId.totalWins += 1;
