@@ -38,6 +38,12 @@ export interface PublicPlayer {
   id: string;
   name: string;
   status: "connected" | "disconnected";
+  totalWins: number;
+  readiness: {
+    bestLineCompletion: number;
+    hotLines: number;
+    completedLines: number;
+  };
 }
 
 export interface WinnerSummary {

@@ -49,12 +49,26 @@ export interface GameState {
   activeRoundId?: string;
 }
 
+export interface PlayerReadinessSnapshot {
+  bestLineCompletion: number;
+  hotLines: number;
+  completedLines: number;
+}
+
+export interface PublicPlayerState {
+  id: string;
+  name: string;
+  status: PlayerConnectionStatus;
+  totalWins: number;
+  readiness: PlayerReadinessSnapshot;
+}
+
 export interface PublicGameState {
   code: string;
   mode: 'classic';
   state: 'idle' | 'active' | 'complete';
   payout: number;
-  players: Array<Pick<Player, 'id' | 'name' | 'status'>>;
+  players: PublicPlayerState[];
   round: Round | null;
 }
 

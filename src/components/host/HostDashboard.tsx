@@ -51,6 +51,29 @@ const generateInviteId = () => {
   }
   return `invite-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
 };
+const RECENT_WINNERS_PAGE_SIZE = 5;
+const formatRelativeTime = (timestamp?: number) => {
+  if (!timestamp) {
+    return '—';
+  }
+  const diff = Date.now() - timestamp;
+  if (diff < 60000) {
+    return 'Just now';
+  }
+  const minutes = Math.floor(diff / 60000);
+  if (minutes < 60) {
+    return `${minutes}m ago`;
+  }
+  const hours = Math.floor(minutes / 60);
+  if (hours < 24) {
+    return `${hours}h ago`;
+  }
+  const days = Math.floor(hours / 24);
+  if (days < 7) {
+    return `${days}d ago`;
+  }
+  return new Date(timestamp).toLocaleDateString();
+};
 
 export default function HostDashboard({ onBack }: HostDashboardProps) {
   const socket = useSocket();
@@ -77,6 +100,7 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   const [registryPlayers, setRegistryPlayers] = useState<PlayerRegistryProfile[]>([]);
   const [isLoadingRegistry, setIsLoadingRegistry] = useState(false);
   const [newRegistryName, setNewRegistryName] = useState('');
+  const [recentWinnersPage, setRecentWinnersPage] = useState(0);
 
   const callBallRef = useRef<HTMLDivElement>(null);
   const qrModalRef = useRef<HTMLDivElement>(null);
@@ -104,6 +128,10 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   useEffect(() => {
     loadRegistryPlayers();
   }, [loadRegistryPlayers]);
+
+  useEffect(() => {
+    setRecentWinnersPage(0);
+  }, [registryPlayers]);
 
   useEffect(() => {
     if (!gameCode) {
@@ -518,6 +546,32 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
   const activePlayers = players.filter((player) => player.connected).length;
   const autoDrawActive = autoDrawEnabled && roundStatus === 'active';
   const leaderboard = useMemo(() => registryPlayers.slice(0, 5), [registryPlayers]);
+  const recentWinners = useMemo(() => {
+    return registryPlayers
+      .filter((profile) => profile.totalWins > 0)
+      .sort((a, b) => (b.lastPlayed ?? 0) - (a.lastPlayed ?? 0));
+  }, [registryPlayers]);
+  const totalRecentWinnerPages = Math.max(
+    1,
+    Math.ceil(Math.max(recentWinners.length, 1) / RECENT_WINNERS_PAGE_SIZE)
+  );
+  const pagedRecentWinners = useMemo(() => {
+    const start = recentWinnersPage * RECENT_WINNERS_PAGE_SIZE;
+    return recentWinners.slice(start, start + RECENT_WINNERS_PAGE_SIZE);
+  }, [recentWinners, recentWinnersPage]);
+  const recentWinnerPageNumbers = useMemo(() => {
+    return Array.from({ length: totalRecentWinnerPages }, (_, index) => index);
+  }, [totalRecentWinnerPages]);
+  useEffect(() => {
+    if (recentWinners.length === 0) {
+      setRecentWinnersPage(0);
+      return;
+    }
+    const maxPageIndex = Math.max(0, totalRecentWinnerPages - 1);
+    if (recentWinnersPage > maxPageIndex) {
+      setRecentWinnersPage(maxPageIndex);
+    }
+  }, [recentWinners, recentWinnersPage, totalRecentWinnerPages]);
   const displayedPlayers = useMemo<DisplayPlayer[]>(() => {
     const unique = new Map<string, DisplayPlayer>();
     players.forEach((player) => {
@@ -825,6 +879,58 @@ export default function HostDashboard({ onBack }: HostDashboardProps) {
                 <p>No winners yet</p>
                 <span className={styles.emptyHint}>First player to call bingo ends the game</span>
               </div>
+            )}
+          </div>
+
+          <div className={styles.recentWinners}>
+            <h2 className={styles.sectionTitle}>Recent Winners</h2>
+            {recentWinners.length > 0 ? (
+              <>
+                <div className={styles.recentWinnersList}>
+                  {pagedRecentWinners.map((winner) => (
+                    <div key={winner.id} className={styles.recentWinnerItem}>
+                      <div>
+                        <p className={styles.recentWinnerName}>{winner.name}</p>
+                        <span className={styles.recentWinnerMeta}>
+                          {winner.totalWins} win{winner.totalWins === 1 ? '' : 's'}
+                        </span>
+                      </div>
+                      <span className={styles.recentWinnerTime}>{formatRelativeTime(winner.lastPlayed)}</span>
+                    </div>
+                  ))}
+                </div>
+                <div className={styles.recentWinnersPagination}>
+                  <button
+                    type="button"
+                    onClick={() => setRecentWinnersPage((page) => Math.max(0, page - 1))}
+                    disabled={recentWinnersPage === 0}
+                  >
+                    Previous
+                  </button>
+                  <div className={styles.recentWinnerPageButtons}>
+                    {recentWinnerPageNumbers.map((index) => (
+                      <button
+                        key={index}
+                        type="button"
+                        onClick={() => setRecentWinnersPage(index)}
+                        className={index === recentWinnersPage ? styles.recentWinnerPageActive : undefined}
+                        disabled={index === recentWinnersPage}
+                      >
+                        {index + 1}
+                      </button>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setRecentWinnersPage((page) => Math.min(totalRecentWinnerPages - 1, page + 1))}
+                    disabled={recentWinnersPage >= totalRecentWinnerPages - 1}
+                  >
+                    Next
+                  </button>
+                </div>
+              </>
+            ) : (
+              <p className={styles.recentWinnersEmpty}>Winners will appear after a game completes.</p>
             )}
           </div>
 

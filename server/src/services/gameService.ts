@@ -5,6 +5,7 @@ import {
   BingoClaimPayload,
   GameState,
   Player,
+  PlayerReadinessSnapshot,
   PublicGameState,
   Round,
   Winner
@@ -172,6 +173,7 @@ export class GameService {
     const round = game.activeRoundId
       ? game.rounds.find((r) => r.id === game.activeRoundId) ?? null
       : null;
+    const calledNumbers = round ? new Set((round.calls ?? []).map((call) => call.number)) : null;
 
     return {
       code: game.code,
@@ -181,7 +183,9 @@ export class GameService {
       players: Array.from(game.players.values()).map((player) => ({
         id: player.id,
         name: player.name,
-        status: player.status
+        status: player.status,
+        totalWins: playerRegistryService.getWinsForName(player.name),
+        readiness: this.calculatePlayerReadiness(player, calledNumbers)
       })),
       round: round ?? null
     };
@@ -193,6 +197,62 @@ export class GameService {
       throw new Error(`Game ${code} not found`);
     }
     return game;
+  }
+
+  private calculatePlayerReadiness(player: Player, calledNumbers: Set<number> | null): PlayerReadinessSnapshot {
+    const base: PlayerReadinessSnapshot = {
+      bestLineCompletion: 0,
+      hotLines: 0,
+      completedLines: 0
+    };
+    if (!player.card || !calledNumbers || calledNumbers.size === 0) {
+      return base;
+    }
+    const numbers = player.card.numbers;
+    if (!Array.isArray(numbers) || numbers.length === 0) {
+      return base;
+    }
+
+    const sequences: (number | 'FREE')[][] = [];
+    const size = numbers.length;
+    for (let row = 0; row < size; row++) {
+      sequences.push(numbers[row]);
+    }
+    for (let col = 0; col < numbers[0].length; col++) {
+      sequences.push(numbers.map((row) => row[col]));
+    }
+    const diagonalA: (number | 'FREE')[] = [];
+    const diagonalB: (number | 'FREE')[] = [];
+    for (let index = 0; index < size; index++) {
+      diagonalA.push(numbers[index][index]);
+      diagonalB.push(numbers[index][size - 1 - index]);
+    }
+    sequences.push(diagonalA, diagonalB);
+
+    let bestLineCompletion = 0;
+    let hotLines = 0;
+    let completedLines = 0;
+
+    const isMarked = (value: number | 'FREE') => value === 'FREE' || calledNumbers.has(value as number);
+
+    for (const line of sequences) {
+      const totalCells = line.length || 1;
+      const matches = line.reduce((acc, value) => (isMarked(value) ? acc + 1 : acc), 0);
+      const completion = matches / totalCells;
+      bestLineCompletion = Math.max(bestLineCompletion, completion);
+      const missing = totalCells - matches;
+      if (missing === 0) {
+        completedLines += 1;
+      } else if (missing === 1) {
+        hotLines += 1;
+      }
+    }
+
+    return {
+      bestLineCompletion: Math.min(1, Number(bestLineCompletion.toFixed(3))),
+      hotLines,
+      completedLines
+    };
   }
 
   private requireActiveRound(code: string): Round {
